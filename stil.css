@@ -1,0 +1,37 @@
+/* Android ui/Tema.kt token'ları birebir (GECE/GUNDUZ). Yeni tasarım değil; ekran tasarımı sonra tasarım motoruyla gelecek. */
+:root, [data-tema="koyu"] {
+  --zemin:#121311; --kat:#1B1D1A; --cizgi:#2E312C; --yazi:#F1F2EC; --yazi2:#A8ACA0;
+  --vurgu:#D4F25C; --vurgu-ust:#141612; --uyari:#FF8A3D; --yol:#262922; color-scheme: dark;
+}
+[data-tema="acik"] {
+  --zemin:#EEEFEA; --kat:#FFFFFF; --cizgi:#CDD0C6; --yazi:#141612; --yazi2:#4A4E45;
+  --vurgu:#4E6B00; --vurgu-ust:#FFFFFF; --uyari:#A84A00; --yol:#D3D6CC; color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; background:var(--zemin); color:var(--yazi);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+#harita { position:fixed; inset:0; }
+/* Yalnız üç yazı boyutu: 40 / 17 / 13 (Tema.kt Yazi) */
+.y1 { font-size:40px; line-height:40px; font-weight:700; }
+.y2 { font-size:17px; line-height:22px; font-weight:600; }
+.y3 { font-size:13px; line-height:18px; color:var(--yazi2); }
+.vurgu-yazi { color:var(--vurgu); }
+.panel { position:fixed; left:12px; right:12px; background:var(--kat); border:1px solid var(--cizgi);
+  border-radius:16px; padding:16px; box-shadow:0 4px 16px rgb(0 0 0 / .25); z-index:2; }
+.panel[hidden] { display:none; }
+.ust { top:calc(env(safe-area-inset-top) + 12px); display:flex; gap:12px; align-items:center; }
+.alt { bottom:calc(env(safe-area-inset-bottom) + 12px); display:grid; gap:12px; }
+.orta { top:40%; text-align:center; }
+.ok { width:64px; height:64px; border-radius:12px; background:var(--vurgu); color:var(--vurgu-ust);
+  display:grid; place-items:center; font-size:40px; font-weight:700; flex:none; }
+.satir { display:flex; gap:8px; }
+.dugme { min-height:48px; padding:0 16px; border-radius:12px; border:1px solid var(--cizgi); background:var(--zemin);
+  color:var(--yazi); font:inherit; font-size:17px; font-weight:600; cursor:pointer; }
+.dugme.vurgu { background:var(--vurgu); color:var(--vurgu-ust); border-color:transparent; flex:1; }
+.dugme:active { transform:scale(.98); }
+#rotalar { display:flex; gap:8px; }
+#rotalar button { flex:1; text-align:left; }
+#rotalar button[aria-checked="true"] { border-color:var(--vurgu); box-shadow:inset 0 0 0 1px var(--vurgu); }
+.maplibregl-ctrl-attrib { font-size:11px; }
+/* OSM/OpenFreeMap atfı panelin altında kalmasın (lisans gereği görünür): alt panel yüksekliği kadar yukarı. */
+.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom:calc(env(safe-area-inset-bottom) + var(--alt-h, 0px)); }

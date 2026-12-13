@@ -1,0 +1,18 @@
+// Sapak service worker. SURUM ve KABUK kur.mjs tarafından doldurulur (içerik özeti): dosya değişince SW değişir,
+// tarayıcı yeni SW'yi kurar, eski önbellek silinir, sayfa controllerchange ile bir kez yenilenir.
+const SURUM = "bdafd4d721fe";
+const KABUK = ["./","anons.js","app.js","geo.js","hata.js","index.html","manifest.webmanifest","simge/apple-touch-180.png","simge/maskable-512.png","simge/pwa-192.png","simge/pwa-512.png","stil.css","vendor/core.js","vendor/maplibre-gl.css","vendor/maplibre-gl.js","veri.js"];
+const ONBELLEK = `sapak-${SURUM}`;
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(ONBELLEK).then((c) => c.addAll(KABUK)).then(() => self.skipWaiting())); });
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith("sapak-") && x !== ONBELLEK).map((x) => caches.delete(x)))).then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", (e) => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== "GET" || u.origin !== location.origin) return; // harita karoları ağdan (önbelleğe alınmaz)
+  if (e.request.mode === "navigate") {
+    e.respondWith(fetch(e.request).catch(() => caches.match("./index.html", { cacheName: ONBELLEK })));
+    return;
+  }
+  e.respondWith(caches.match(e.request, { cacheName: ONBELLEK, ignoreSearch: true }).then((r) => r || fetch(e.request)));
+});
