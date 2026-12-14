@@ -1,5 +1,13 @@
 [
   {
+    "surum": "1.0.7",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "Arama sonuçları artık ekrana tam sığıyor",
+      "Rota seçeneklerinde ücretli yol ve feribot etiketi gerçek veriyle çıkıyor"
+    ]
+  },
+  {
     "surum": "1.0.6",
     "tarih": "2026-12-14",
     "maddeler": [
