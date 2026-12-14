@@ -162,12 +162,27 @@ const sureYazi = (s) => { const dk = Math.max(1, Math.round(s / 60)); return dk 
 const kmYazi = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace(".", ",")} km` : `${Math.round(m)} m`);
 const saatYazi = (ms) => new Date(ms).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 const ARAC_SIMGE = '<svg width="22" height="18" viewBox="0 0 24 20" class="ic"><path d="M3 12 5 6.5A2 2 0 0 1 6.9 5h10.2a2 2 0 0 1 1.9 1.5L21 12v4a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-1h-11v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 12h18"/></svg>';
+const BALON_ADAY = [0.5, 0.3, 0.7, 0.2, 0.8, 0.4, 0.6, 0.1, 0.9]; // ana 0,5'ten, alternatifler kendi sırasıyla kayar
+// Balonlar üst üste binmez: ana önce yerleşir, her alternatif rotası boyunca çakışmayan ilk adaya kayar; hiçbiri uymazsa gizlenir.
+function balonlariYerlestir() {
+  const dolu = [];
+  [...balonlar].sort((x, y) => (y.ana ? 1 : 0) - (x.ana ? 1 : 0)).forEach((o, i) => {
+    const w = o.b.offsetWidth + 8, h = o.b.offsetHeight + 16; // ok ucu + marj
+    const adaylar = o.ana ? [0.5, ...BALON_ADAY] : [BALON_ADAY[(i % 3) + 1], ...BALON_ADAY];
+    for (const f of adaylar) {
+      const p = rotadaKes(o.r.nokta, uzunluk(o.r.nokta) * f).nokta, xy = harita.project([p[1], p[0]]);
+      const k = { x1: xy.x - w / 2, x2: xy.x + w / 2, y1: xy.y - 8 - h, y2: xy.y };
+      if (dolu.some((d) => k.x1 < d.x2 && d.x1 < k.x2 && k.y1 < d.y2 && d.y1 < k.y2)) continue;
+      dolu.push(k); o.m.setLngLat([p[1], p[0]]); o.sarmal.hidden = false; return;
+    }
+    o.sarmal.hidden = true;
+  });
+}
 function balonlariYenile() {
-  balonlar.forEach((b) => b.remove()); balonlar = [];
+  balonlar.forEach((o) => o.m.remove()); balonlar = [];
   if (mod !== "rotalar" || !liste.length) return;
-  const digerler = [0.3, 0.7, 0.2];
   liste.forEach((r) => {
-    const ana = r === rota, f = ana ? 0.5 : digerler[balonlar.length % 3] ?? 0.4;
+    const ana = r === rota;
     const sarmal = document.createElement("div"), b = document.createElement("button");
     b.className = `balon${ana ? " ana" : ""}`; b.role = "radio"; b.setAttribute("aria-checked", String(ana)); b.dataset.ad = r.ad;
     b.innerHTML = `<div class="s tab">${ana ? ARAC_SIMGE : ""}<span></span></div><div class="k tab"></div>`;
@@ -175,10 +190,12 @@ function balonlariYenile() {
     b.setAttribute("aria-label", `${sureYazi(r.sureS)}, ${kmYazi(r.mesafeM)}${ana ? ", seçili rota" : ", rotayı seç"}`);
     b.onclick = () => rotaSec(r);
     sarmal.append(b); sarmal.style.zIndex = ana ? "2" : "1";
-    const p = rotadaKes(r.nokta, uzunluk(r.nokta) * f).nokta;
-    balonlar.push(new maplibregl.Marker({ element: sarmal, anchor: "bottom", offset: [0, -8] }).setLngLat([p[1], p[0]]).addTo(harita));
+    const p = rotadaKes(r.nokta, uzunluk(r.nokta) * 0.5).nokta;
+    balonlar.push({ r, ana, b, sarmal, m: new maplibregl.Marker({ element: sarmal, anchor: "bottom", offset: [0, -8] }).setLngLat([p[1], p[0]]).addTo(harita) });
   });
+  balonlariYerlestir();
 }
+harita.on("moveend", () => { if (balonlar.length) balonlariYerlestir(); });
 const MOD_AD = { car: "araç", pedestrian: "yürüyüş", bicycle: "bisiklet" };
 const CIP = { hizli: '<span class="ce hizli">En hızlı</span>', kisa: '<span class="ce kisa">Daha kısa</span>',
   ucretli: '<span class="ce ucretli"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" style="stroke-width:2.6"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10h5"/></svg>Ücretli yol</span>',

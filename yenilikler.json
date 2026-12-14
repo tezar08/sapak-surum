@@ -1,5 +1,13 @@
 [
   {
+    "surum": "1.0.9",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "Rota seçeneklerinin süre balonları artık üst üste binmiyor",
+      "Haritadaki boş otoyol tabelası kutuları kalktı"
+    ]
+  },
+  {
     "surum": "1.0.8",
     "tarih": "2026-12-14",
     "maddeler": [

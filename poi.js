@@ -85,8 +85,8 @@ const ROTA_ALTI = "poi-sapak";
     if (!m.hasImage('engel-bos')) m.addImage('engel-bos', { width: 2, height: 2, data: new Uint8Array(16) }); // tam saydam 2x2
     for (const l of m.getStyle().layers) {
       if (/^poi_/.test(l.id)) m.setLayoutProperty(l.id, 'visibility', 'none');
-      // highway shield tekrarı (MİMAR §4.5: "1. Çevre Yolu" 4 kez): çapa aralığı en az 400 px
-      if (l.type === 'symbol' && /shield/.test(l.id)) m.setLayoutProperty(l.id, 'symbol-spacing', Math.max(400, m.getLayoutProperty(l.id, 'symbol-spacing') || 0));
+      // highway shield: liberty kalkan sprite'ı bu stilde eksik, içi boş beyaz kutu çiziyordu (Argus 1.0.6) → gizli; yol adı etiketi yeter
+      if (l.type === 'symbol' && /shield/.test(l.id)) m.setLayoutProperty(l.id, 'visibility', 'none');
     }
     m.addSource('poi-sapak', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     YER_ADI = m.getStyle().layers.find((l) => /^(label_|place)/.test(l.id))?.id;
