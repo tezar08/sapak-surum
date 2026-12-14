@@ -40,12 +40,12 @@ const ust = (b, geri) => `<div class="ust">${geri ? `<button class="sd" data-ger
 const not = (m) => `<p class="not">${g("telefon")}${m}</p>`;
 
 // ---- Yerler ----
-export function yerlerHtml({ ev, is, son }, simdi = new Date(), menu = -1) {
+export function yerlerHtml({ ev, is, son, kayit = [] }, simdi = new Date(), menu = -1) {
   const ikili = `<div class="kisa-ikili">${[["ev", "Ev", ev], ["is", "İş", is]].map(([k, ad, y]) =>
     `<button class="kart" data-yer="${k}">${karo(k)}<span class="metin"><span class="bas" style="font-weight:700">${ad}</span><span class="alt">${y ? e(y.ad) : `${ad} ekle`}</span></span></button>`).join("")}</div>`;
   const sonlar = son.length
     ? son.map((y, i) => `<div class="satir yanli" style="padding-right:8px">${karo("son")}<button class="metin" data-yer="son:${i}" style="min-height:48px;justify-content:center"><span class="bas">${e(y.ad)}</span><span class="alt">${goreceTarih(y.t, simdi)}</span></button><button class="sd duz" data-menu="${i}" aria-label="${e(y.ad)} seçenekleri" aria-expanded="${menu === i}">${g("daha")}</button></div>`
-      + (menu === i ? satir({ bas: "Ev yap", g: "ev", buton: 1, da: `data-eylem="ev:${i}"` }) + satir({ bas: "İş yap", g: "is", buton: 1, da: `data-eylem="is:${i}"` }) + satir({ bas: "Listeden sil", g: "cop", buton: 1, da: `data-eylem="sil:${i}"` }) : "")).join("")
+      + (menu === i ? satir({ bas: "Ev yap", g: "ev", buton: 1, da: `data-eylem="ev:${i}"` }) + satir({ bas: "İş yap", g: "is", buton: 1, da: `data-eylem="is:${i}"` }) + satir({ bas: kayit.some((k) => k.lat === y.lat && k.lon === y.lon) ? "Kayıttan çıkar" : "Kayıtlı yap", g: "yerler", buton: 1, da: `data-eylem="kayit:${i}"` }) + satir({ bas: "Listeden sil", g: "cop", buton: 1, da: `data-eylem="sil:${i}"` }) : "")).join("")
     : satir({ bas: "Henüz rota yok", alt: "İlk rotandan sonra burada görünür" });
   return ust("Yerler") + ikili + grup(`Son gidilenler${son.length ? ` · <span class="sayi">${son.length}</span>` : ""}`, sonlar)
     + not("Yerler yalnız bu telefonda · en çok 10 son hedef");
@@ -70,6 +70,16 @@ export function profilHtml({ ad, arac }, ist, { ev, is }, ayKey) {
 const MODLAR = ["car", "pedestrian", "bicycle"], MOD_AD = { car: "Araç", pedestrian: "Yürüyüş", bicycle: "Bisiklet" };
 const TEMALAR = ["sistem", "acik", "koyu"], TEMA_AD = { sistem: "Otomatik", acik: "Açık", koyu: "Koyu" };
 const SES = ["ac", "uyari", "kapali"];
+/** Ses seçimi: doğal (nöral) ya da cihaz sesi + liste + Dinle. b.noral: { durum: "yok"|"iniyor"|"yukleniyor"|"hazir"|"yavas"|"hata", yuzde, mb, rtf }; b.sesler: [{ uri, ad }]. */
+function sesGrubu(a, b, sk) {
+  const n = b.noral || { durum: "yok", mb: 0 }, cihaz = a.sesTur === "cihaz", var_ = !!b.sesler?.length, indirilebilir = n.durum === "yok" || n.durum === "hata";
+  const durumMetni = { yok: `${n.mb} MB indirilir (mobil veride dikkat), sonra çevrimdışı çalışır`, iniyor: `İndiriliyor %${Math.round((n.yuzde || 0) * 100)}`, yukleniyor: "Hazırlanıyor…", hazir: `Hazır${n.rtf != null ? ` · ${n.rtf.toFixed(2)}x gerçek zaman` : ""}`,
+    yavas: `Bu cihazda yavaş (${(n.rtf ?? 0).toFixed(2)}x), cihaz sesi kullanılıyor`, hata: "İndirilemedi, cihaz sesi kullanılıyor" }[n.durum] || "";
+  const noralSatir = cihaz ? "" : satir({ bas: "Doğal ses (nöral)", alt: e(durumMetni), g: "ses", buton: indirilebilir, son: indirilebilir ? '<span class="sayi">İndir</span>' : "", da: 'data-islem="noralIndir"' });
+  const liste = cihaz ? (var_ ? b.sesler.map((v) => satir({ bas: e(v.ad), g: "ses", buton: 1, son: `<span class="sayi">${v.uri === b.sesSecili ? "Seçili" : ""}</span>`, da: `data-islem="sesAd:${e(v.uri)}"` })).join("") : satir({ bas: "Türkçe cihaz sesi bulunamadı", alt: "Telefon ayarlarından Türkçe konuşma sesi indir" })) : "";
+  return blok("Ses", seg("sesTur", [["Doğal ses (nöral)", "Doğal"], ["Cihaz sesi", "Cihaz"]], cihaz ? 1 : 0, "Ses türü", sk)) + noralSatir + liste
+    + satir({ bas: "Dinle", alt: "Üç yüz metre sonra, sağa dönün.", g: "ses", buton: !sk, da: 'data-islem="dinle"', dd: sk });
+}
 /** b: { surum, onbellekMB, guncelleme, lisansAcik, wakeLock, sonSayisi } — çalışma anı bilgisi (uydurma yok: bilinmiyorsa null). */
 export function ayarGruplari(a, b) {
   const sk = a.ses === "kapali";
@@ -80,13 +90,14 @@ export function ayarGruplari(a, b) {
           + satir({ bas: "Zor ve dar sokak", alt: "Bu sürümde zor sokak verisi yok", son: salter("zor", false, 1, "Zor ve dar sokak"), dd: 1 })
           + satir({ bas: "Dik yokuş", alt: "Eğim verisi bu sürümde yok", son: salter("yokus", false, 1, "Dik yokuş"), dd: 1 }))
         + grup("Seçenekler", blok("Alternatif rota sayısı", seg("alt", ["1", "2", "3"], a.alt - 1, "Alternatif sayısı"))) },
-    ses: { ad: "Sesli yönlendirme", g: "ses", oz: sk ? "Kapalı" : `${a.ses === "uyari" ? "Yalnız uyarı" : "Açık"} · ses düzeyi ${a.duzey}`, ac: "Anonsların ne zaman ve nasıl okunacağı.", sayi: 6,
+    ses: { ad: "Sesli yönlendirme", g: "ses", oz: sk ? "Kapalı" : `${a.ses === "uyari" ? "Yalnız uyarı" : "Açık"} · ses düzeyi ${a.duzey}`, ac: "Anonsların ne zaman ve nasıl okunacağı.", sayi: 8,
       ic: () => grup("Anons", blok("Sesli yönlendirme", seg("ses", ["Açık", ["Yalnız uyarı", "Uyarı"], "Kapalı"], SES.indexOf(a.ses), "Sesli yönlendirme"))
         + blok("Ses düzeyi", `<div style="display:flex;align-items:center;gap:8px"><button class="sd duz" data-adim="duzey:-10" aria-label="Kıs" ${sk ? "disabled" : ""}>${g("eksi")}</button>${kay("duzey", "Ses düzeyi", a.duzey, 0, 100, sk)}<button class="sd duz" data-adim="duzey:10" aria-label="Aç" ${sk ? "disabled" : ""}>${g("arti")}</button></div>`, sk ? "–" : a.duzey)
         + blok("Konuşma hızı", `<div style="display:flex;align-items:center;gap:8px"><button class="sd duz" data-adim="hiz:-0.1" aria-label="Yavaşlat" ${sk ? "disabled" : ""}>${g("eksi")}</button>${kay("hiz", "Konuşma hızı", a.hiz, 0.7, 1.4, sk)}<button class="sd duz" data-adim="hiz:0.1" aria-label="Hızlandır" ${sk ? "disabled" : ""}>${g("arti")}</button></div>`, sk ? "–" : `${a.hiz.toFixed(1).replace(".", ",")}x`)
         + satir({ bas: "Sokak adını oku", alt: "Anons metni ortak motorda, ayarı yok", son: salter("sokak", false, 1, "Sokak adını oku"), dd: 1 })
         + satir({ bas: "Müziği kıs", alt: "Tarayıcı müzik sesini denetleyemez", son: salter("muzik", false, 1, "Müziği kıs"), dd: 1 })
-        + satir({ bas: "Erken anons", alt: "Daha ayrıntılı anons", son: salter("erken", a.erken, sk, "Erken anons"), dd: sk })) },
+        + satir({ bas: "Erken anons", alt: "Daha ayrıntılı anons", son: salter("erken", a.erken, sk, "Erken anons"), dd: sk }))
+        + grup("Ses", sesGrubu(a, b, sk)) },
     harita: { ad: "Harita", g: "harita", oz: `${TEMA_AD[a.tema]} tema · 3B bina ${a.bina3b ? "açık" : "kapalı"}`, ac: "Haritanın görünüşü ve yönü.", sayi: 5,
       ic: () => grup("Görünüm", blok("Tema", seg("tema", [["Otomatik (gün doğumu/batımı)", "Otomatik"], "Açık", "Koyu"], TEMALAR.indexOf(a.tema), "Tema")) + satir({ bas: "3B bina", son: salter("bina3b", a.bina3b, 0, "3B bina") })
         + blok("Yön", seg("yon", [["Yön yukarı", "Yön"], ["Kuzey yukarı", "Kuzey"]], 1, "Yön", 1), "Kuzey yukarı")
@@ -108,8 +119,8 @@ export function ayarGruplari(a, b) {
           + satir({ bas: "Sürüm", son: `<span class="sayi">${e(b.surum || "–")}</span>` })
           + satir({ bas: "Güncelleme denetle", alt: b.guncelleme ? e(b.guncelleme) : undefined, g: "yenile", buton: 1, son: ok, da: 'data-islem="guncelle"' })
           + satir({ bas: "Yenilikler", alt: `${(b.yenilikler ?? []).length} sürüm`, g: "yenile", buton: 1, son: ok, da: 'data-git="yenilikler"' })
-          + satir({ bas: "Lisanslar ve atıflar", alt: "OpenStreetMap · OpenFreeMap · MapLibre · TomTom · Inter", g: "bilgi", buton: 1, son: ok, da: 'data-islem="lisans"' })
-          + (b.lisansAcik ? satir({ bas: "© OpenStreetMap katkıcıları (ODbL)", alt: "Harita verisi: OpenFreeMap · Rota ve arama: © TomTom · Harita çizimi: MapLibre GL JS (BSD-3) · Yazı tipi: Inter (SIL OFL 1.1)" }) : "")) },
+          + satir({ bas: "Lisanslar ve atıflar", alt: "OpenStreetMap · OpenFreeMap · MapLibre · TomTom · Inter · zerre-tts", g: "bilgi", buton: 1, son: ok, da: 'data-islem="lisans"' })
+          + (b.lisansAcik ? satir({ bas: "© OpenStreetMap katkıcıları (ODbL)", alt: "Harita verisi: OpenFreeMap · Rota ve arama: © TomTom · Harita çizimi: MapLibre GL JS (BSD-3) · Yazı tipi: Inter (SIL OFL 1.1) · Doğal ses: zerre-tts (Apache-2.0, erkint/zerre-tts; tiny-voca, M. Nazeem, Apache-2.0) · Ses çalışma zamanı: ONNX Runtime Web (MIT)" }) : "")) },
   };
 }
 /** Tüm geçmiş (yenilikler.json, en yeni üstte). Geri: Hakkında'ya. */

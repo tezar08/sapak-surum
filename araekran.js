@@ -1,0 +1,203 @@
+// Tam ekran arama (taslak B tur 2 + MİMAR 6 madde): hızlı erişim, kategori çipleri, konumlu sonuçlar, kategori haritası.
+// Saklanan yalnız kullanıcının SEÇTİĞİ yer (Ev/İş/son/kayıtlı); sorgu metni ve arama yanıtı yalnız bellekte.
+import { e, sekmeSimge } from "./sayfalar.js";
+import { goreceTarih, geriKoy } from "./depo.js";
+import { KATEGORILER, katBul, yerleriCoz, konumaGore, kmYaz, vurgula, YARICAP, sonrakiYaricap, daire, daireSinir } from "./ara.js";
+
+const GL = {
+  kayitli: '<path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/>', ara: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/>',
+  temizle: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>', sil: '<path d="M7 7l10 10M17 7 7 17"/>',
+  baglantiyok: '<path d="M3.5 9.5a12.5 12.5 0 0 1 17 0" stroke-dasharray="4.5 3.5"/><path d="M7 13a7.5 7.5 0 0 1 10 0"/><circle cx="12" cy="17.5" r="1.3"/><path d="M5 4.5l14 15"/>',
+  tarif: '<path d="M12 2.8 21.2 12 12 21.2 2.8 12Z"/><path d="M9 14.5v-2.2a1.5 1.5 0 0 1 1.5-1.5h4.3M13 8.8l2 2-2 2"/>',
+};
+const ic = (n) => GL[n] ?? sekmeSimge(n);
+const gl = (n) => `<svg class="gl" viewBox="0 0 24 24" aria-hidden="true">${ic(n)}</svg>`;
+const karo = (n) => `<span class="karo">${gl(n)}</span>`;
+const kd = (id, aile, cls = "") => `<span class="kat ${cls}" data-aile="${aile}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#k-${id}"/></svg></span>`;
+// MİMAR: yön oku uyarı üçgeni gibi görünmesin → DOLU navigasyon oku (doğal yönü kuzeydoğu, -45° düzeltme)
+const yonOk = (y) => `<span class="yon-ok">${y == null ? "" : `<svg class="gl dolu" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${y - 45}deg)"><path d="M20 4 3.5 11l7.2 2.3L13 20.5z"/></svg>`}</span>`;
+const iskelet = () => '<div class="iskl" aria-hidden="true"><span class="k"></span><span class="c"><i></i><i></i></span></div>'.repeat(3);
+const sayi = (n) => `<span class="sayi">${n}</span>`;
+const alt = (x) => [x.m != null ? kmYaz(x.m) : "", x.adres].filter(Boolean).join(" · ");
+const SES = { sprite: null };
+
+export function aramaKur(dep) {
+  const { $, harita, maplibregl } = dep, yerler = dep.yerler;
+  const main = $("sayfa-ara"), bellek = new Map(); // oturum belleği: sayfa kapanınca gider
+  const d = { acik: false, kip: "ana", q: "", konum: null, durum: null, liste: [], kat: null, sec: -1, yaricap: YARICAP[0], evEkle: null, kota: false, no: 0, silinen: null };
+  let cemberDaire = null, zaman = null, iskZ = null, geriZ = null, isaretler = [];
+
+  main.innerHTML = `<header class="ara-ust"><button class="sd" data-geri aria-label="Geri">${gl("geri")}</button><div id="alan" class="alan"><span id="alanSimge">${gl("ara")}</span><input id="girdi" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Nereye" placeholder="Nereye?"><button class="tem" data-alan-temizle aria-label="Temizle" hidden>${gl("temizle")}</button></div></header>
+    <div class="kaydir" id="araIcerik"></div><section class="yaprak" id="yaprak" aria-label="Sonuç listesi" hidden></section>
+    <div class="geri-al" id="geriAl" role="status" hidden><span class="m"></span><button class="tmz" data-geri-al>Geri al</button></div>`;
+  const girdi = $("girdi"), icerik = $("araIcerik"), yaprak = $("yaprak");
+  if (!SES.sprite) SES.sprite = fetch("simge/kategori.svg").then((r) => r.text()).then((t) => document.body.insertAdjacentHTML("afterbegin", t.replace(/<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">'))).catch(() => {});
+
+  const merkez = () => d.konum ?? [harita.getCenter().lat, harita.getCenter().lng];
+  const kayitYer = (y) => ({ ...y, ...konumaGore(d.konum, y.lat, y.lon) });
+  const hataTur = (err) => (err.durum === 429 ? "kota" : navigator.onLine === false ? "cevrim" : "ag");
+
+  // ---- parçalar ----
+  const sSatir = (x, i, { q = "", hap = false, secili = false, nitelik }) => `<div class="satir ara-sat ${hap ? "ilk" : ""} ${secili ? "secili" : ""}" data-aile="${x.aile}"><button class="sec" ${nitelik} aria-label="${e(x.ad)}, ${e(alt(x))}">${kd(x.kat, x.aile)}<span class="metin"><span class="bas">${vurgula(x.ad, q)}</span><span class="alt kes">${e(alt(x))}</span></span>${yonOk(x.yon)}</button>${hap ? `<button class="hap dug-1" data-yol="${i}">${gl("tarif")}<span>Yol tarifi</span></button>` : ""}</div>`;
+  const sub = (b, t, id = "") => `<div class="ak-bas"${id ? ` id="${id}"` : ""}><h2 class="grup">${b}</h2>${t ? `<button class="tmz" ${t}>Temizle</button>` : ""}</div>`;
+  const durumKart = (g, bas, a, dug, nitelik = "") => `<div class="kart durum" role="status"><div class="ic">${karo(g)}<span class="metin"><span class="bas">${bas}</span><span class="alt">${a}</span></span></div>${dug ? `<button class="dug dug-1" ${nitelik}>${dug}</button>` : ""}</div>`;
+  const satirSon = (x, i) => `<div class="satir ara-sat"><button class="sec" data-son="${i}" aria-label="${e(x.ad)}">${karo("son")}<span class="metin"><span class="bas">${e(x.ad)}</span><span class="alt">${goreceTarih(x.t, new Date())}</span></span></button><button class="sd duz sil" data-sil="${i}" aria-label="${e(x.ad)} aramasını sil">${gl("sil")}</button></div>`;
+  const satirKay = (x, i) => { const k = kayitYer(x); return `<div class="satir ara-sat"><button class="sec" data-kayit="${i}" aria-label="${e(x.ad)}">${karo("kayitli")}<span class="metin"><span class="bas">${e(x.ad)}</span><span class="alt">${k.m != null ? kmYaz(k.m) + " · " : ""}Kayıtlı yer</span></span>${yonOk(k.yon)}</button></div>`; };
+  const hc = (n, ad, nitelik, d2, ekle) => `<button class="hc ${ekle ? "ekle" : ""}" ${nitelik}>${gl(n)}<span>${ad}</span>${d2 != null ? `<span class="d sayi">${d2}</span>` : ""}</button>`;
+  const hizli = () => { const kay = yerler.kayit ?? [], mes = (y) => (y && d.konum ? kmYaz(kayitYer(y).m) : null);
+    return `<div class="cipler">${hc("ev", yerler.ev ? "Ev" : "Ev ekle", 'data-hizli="ev" id="ilk-hizli"', mes(yerler.ev), !yerler.ev)}${hc("is", yerler.is ? "İş" : "İş ekle", 'data-hizli="is"', mes(yerler.is), !yerler.is)}${kay.length ? hc("kayitli", "Kayıtlı", 'data-hizli="kayit"', kay.length) : ""}</div>`; };
+  const katSerit = () => `<div class="kseridi" id="kat-cip" aria-label="Yakındakiler">${KATEGORILER.map((k) => `<button class="kc" data-kat="${k.id}">${kd(k.id, k.aile)}<span>${k.ad}</span></button>`).join("")}</div>`;
+
+  // ---- ana ekran ----
+  function ciz() {
+    main.classList.toggle("harita", d.kip === "kat");
+    girdi.placeholder = d.evEkle ? `${d.evEkle === "ev" ? "Ev" : "İş"} adresini ara` : "Nereye?";
+    $("alanSimge").innerHTML = d.kip === "kat" ? kd(d.kat, katBul(d.kat).aile) : gl("ara");
+    main.querySelector("[data-alan-temizle]").hidden = !girdi.value;
+    yaprak.hidden = d.kip !== "kat";
+    if (d.kip === "kat") { yaprakCiz(); return; }
+    const sonlar = yerler.son, kay = yerler.kayit ?? [], yazili = d.q.trim().length >= 3;
+    const benim = d.evEkle ? "" : hizli(), akis = (i) => `<div class="kart akis">${i}</div>`;
+    let h = "";
+    if (d.evEkle && !yazili) h = akis(sub("Son aramalardan seç") + (sonlar.length ? sonlar.map(satirSon).join("") : '<div class="satir ara-sat"><span class="metin"><span class="alt">Henüz seçilmiş yer yok</span></span></div>'));
+    else if (yazili) {
+      if (d.durum === "yukle") h = benim + akis(sub("Sonuçlar") + iskelet());
+      else if (d.durum === "yok") h = benim + durumKart("ara", "Sonuç yok", "Yazımı denetle ya da semt adı ekle");
+      else if (d.durum === "ag") h = benim + durumKart("baglantiyok", "Bağlantı yok", "Arama için internet gerekir", "Tekrar dene", "data-tekrar");
+      else if (d.durum === "cevrim") h = benim + durumKart("baglantiyok", "Çevrimdışı", "Kayıtlı yerlerin yine açık");
+      else if (d.durum === "kota") h = benim + durumKart("ara", "Arama bugün dolu", "Yarın yeniden açılır");
+      else if (d.durum === "sonuc") h = benim + akis(sub(`Sonuçlar · ${sayi(d.liste.length)}`) + d.liste.map((x, i) => sSatir(x, i, { q: d.q, hap: i === 0, nitelik: `data-snc="${i}"` })).join(""));
+      else h = benim + akis(sub("Sonuçlar") + iskelet());
+    } else {
+      let ust = "";
+      if (navigator.onLine === false) ust += `<div class="satir ara-sat">${karo("baglantiyok")}<span class="metin"><span class="bas b7">Çevrimdışı</span><span class="alt">Kayıtlı yerlerin yine açık</span></span></div>`;
+      if (d.kota) ust += `<div class="satir ara-sat">${karo("ara")}<span class="metin"><span class="bas b7">Arama bugün dolu</span><span class="alt">Yarın yeniden açılır</span></span></div>`;
+      if (!sonlar.length && !kay.length) h = benim + katSerit() + akis(ust + sub("Son aramalar") + '<div class="satir ara-sat"><span class="metin"><span class="bas">Henüz arama yok</span><span class="alt">Bir yer ara ya da kategori seç</span></span></div>');
+      else h = benim + katSerit() + akis(ust + sub(`Son aramalar · ${sayi(sonlar.length)}`, sonlar.length ? "data-temizle-son" : "") + sonlar.map(satirSon).join("") + (kay.length ? sub(`Kaydedilenler · ${sayi(kay.length)}`, "", "kay-grup") + kay.map(satirKay).join("") : ""));
+    }
+    icerik.innerHTML = h;
+    icerik.classList.toggle("geri-var", !$("geriAl").hidden);
+  }
+
+  // ---- kategori haritası ----
+  function isaretTemizle() { cemberDaire = null; isaretler.forEach((m) => m.marker.remove()); isaretler = []; harita.getSource("ara-cember")?.setData({ type: "FeatureCollection", features: [] }); }
+  function yaprakCiz() {
+    const kt = katBul(d.kat), konum = !!d.konum;
+    let bas, govde = "";
+    const bilgi = (g, b, a, dug, nit) => `<div class="y-durum" role="status"><div class="ic">${kd(kt.id, kt.aile)}<span class="metin"><span class="bas">${b}</span><span class="alt">${a}</span></span></div>${dug}</div>`;
+    if (d.durum === "yukle") { bas = `<div class="y-bas"><h2>${kt.ad}</h2><span class="alt">aranıyor…</span></div>`; govde = `<div class="y-liste">${iskelet()}</div>`; }
+    else if (d.durum === "yok") {
+      const sn = sonrakiYaricap(d.yaricap), km = kmYaz(d.yaricap);
+      bas = `<div class="y-bas"><h2>${kt.ad}</h2><span class="alt">${km} içinde</span></div>`;
+      govde = bilgi("", `Yakında ${kt.ad.toLocaleLowerCase("tr-TR")} yok`, `${km} içinde sonuç bulunamadı`, `${sn ? `<button class="dug dug-1" data-genislet>${kmYaz(sn)}'ye genişlet</button>` : ""}<button class="tmz" data-kayitlara>Kayıtlı yerlerime bak</button>`);
+    } else if (["ag", "cevrim", "kota"].includes(d.durum)) {
+      bas = `<div class="y-bas"><h2>${kt.ad}</h2></div>`;
+      govde = d.durum === "kota" ? bilgi("", "Arama bugün dolu", "Yarın yeniden açılır", "") : bilgi("", d.durum === "cevrim" ? "Çevrimdışı" : "Bağlantı yok", d.durum === "cevrim" ? "Yakındakiler için internet gerekir" : "Yakındakiler için internet gerekir", '<button class="dug dug-1" data-tekrar>Tekrar dene</button>');
+    } else {
+      bas = `<div class="y-bas"><h2>${kt.ad}</h2><span class="alt">${konum ? `${sayi(d.liste.length)} yer · en yakın önce` : "haritanın ortasına göre"}</span></div>`;
+      if (!konum) govde = bilgi("", "Konum izni kapalı", "En yakını sıralamak için konumunu aç", '<button class="dug dug-1" data-izin>Konuma izin ver</button>');
+      govde += `<div class="y-liste">${d.liste.map((x, i) => sSatir(x, i, { hap: i === d.sec, secili: i === d.sec, nitelik: `data-kr="${i}"` })).join("")}</div>`;
+    }
+    yaprak.innerHTML = `<div class="tutamak"></div>${bas}${govde}`;
+  }
+  function haritaYerles() {
+    isaretTemizle();
+    const kt = katBul(d.kat), W = main.clientWidth, H = main.clientHeight;
+    const pad = { top: main.querySelector("header").offsetHeight + 24, bottom: yaprak.offsetHeight + 24, left: 40, right: 40 };
+    if (d.konum) dep.puck(d.konum);
+    const b = new maplibregl.LngLatBounds();
+    if (d.durum === "yok") { // MİMAR 1: harita gerçek yarıçapa sığar, kesikli çember aynı yarıçapta
+      const m = merkez(); cemberDaire = daire(m[0], m[1], d.yaricap); harita.getSource("ara-cember")?.setData(cemberDaire);
+      const [[w, s], [ea, n]] = daireSinir(m[0], m[1], d.yaricap); b.extend([w, s]).extend([ea, n]);
+      harita.fitBounds(b, { padding: pad, duration: 500, maxZoom: 17 }); return;
+    }
+    if (d.durum !== "sonuc") return;
+    if (d.konum) b.extend([d.konum[1], d.konum[0]]);
+    d.liste.slice(0, 10).forEach((x, i) => {
+      const el = document.createElement("div"); el.className = "pin";
+      el.innerHTML = `<button class="igne-k" data-aile="${x.aile}" aria-label="${e(x.ad)}">${kd(x.kat, x.aile, "igne")}</button>`;
+      el.onclick = () => sec(i);
+      isaretler.push({ marker: new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -2] }).setLngLat([x.lon, x.lat]).addTo(harita), el, i }); b.extend([x.lon, x.lat]);
+    });
+    pinGuncelle();
+    harita.fitBounds(b, { padding: pad, duration: 500, maxZoom: 16 });
+  }
+  function pinGuncelle() {
+    isaretler.forEach(({ el, i }) => { const s = i === d.sec, x = d.liste[i], k = el.firstChild; k.classList.toggle("sec", s); el.style.zIndex = s ? "2" : "1";
+      k.querySelector(".etk")?.remove(); k.querySelector(".halka")?.remove();
+      if (s) { k.insertAdjacentHTML("afterbegin", '<span class="halka"></span>'); k.insertAdjacentHTML("beforeend", `<span class="etk">${e(x.ad.split(" ")[0])}</span>`); } });
+  }
+  function sec(i) { d.sec = i; const y = yaprak.querySelector(".y-liste"), k = y?.scrollTop; yaprakCiz(); const l = yaprak.querySelector(".y-liste"); if (l) { l.scrollTop = k; l.querySelector(".secili")?.scrollIntoView({ block: "nearest" }); } pinGuncelle(); }
+
+  async function katYukle(id, yaricap = YARICAP[0]) {
+    const no = ++d.no, kt = katBul(id), m = merkez(); d.kip = "kat"; d.kat = id; d.yaricap = yaricap; d.durum = "yukle"; d.liste = []; d.sec = -1;
+    girdi.value = kt.ad; icerik.innerHTML = ""; ciz(); isaretTemizle();
+    const anahtar = `${id}|${yaricap}|${m[0].toFixed(3)},${m[1].toFixed(3)}`;
+    try {
+      let ham = bellek.get(anahtar);
+      if (!ham) { ham = await dep.aracGet("/yakin", { categorySet: kt.tt.join(","), lat: m[0].toFixed(4), lon: m[1].toFixed(4), radius: yaricap, limit: 15 }); bellek.set(anahtar, ham); }
+      if (no !== d.no) return;
+      d.liste = yerleriCoz(ham, d.konum).map((x) => ({ ...x, kat: id, aile: kt.aile })); d.durum = d.liste.length ? "sonuc" : "yok"; d.sec = d.liste.length && d.konum ? 0 : -1; d.kota = false;
+    } catch (err) { if (no !== d.no) return; d.durum = hataTur(err); d.kota = d.durum === "kota"; }
+    ciz(); haritaYerles();
+  }
+  function katKapat() { ++d.no; isaretTemizle(); d.kip = "ana"; d.kat = null; d.durum = null; d.liste = []; girdi.value = ""; d.q = ""; ciz(); }
+
+  // ---- yazarak arama ----
+  async function yaz(q) {
+    const no = ++d.no, k = d.konum ? [d.konum[0], d.konum[1]] : null, m = merkez(), anahtar = `${q.toLocaleLowerCase("tr-TR")}|${m[0].toFixed(2)},${m[1].toFixed(2)}`;
+    clearTimeout(iskZ); iskZ = setTimeout(() => { if (no === d.no && d.durum !== "sonuc") { d.durum = "yukle"; ciz(); } }, 150);
+    try {
+      let ham = bellek.get(anahtar);
+      if (!ham) { ham = await dep.aracGet("/search", { q, lat: m[0].toFixed(4), lon: m[1].toFixed(4), radius: 50000, limit: 20 }); bellek.set(anahtar, ham); }
+      if (no !== d.no) return;
+      d.liste = yerleriCoz(ham, k); d.durum = d.liste.length ? "sonuc" : "yok"; d.kota = false;
+    } catch (err) { if (no !== d.no) return; d.durum = hataTur(err); d.kota = d.durum === "kota"; }
+    clearTimeout(iskZ); ciz();
+  }
+  girdi.oninput = () => {
+    if (d.kip === "kat") { ++d.no; isaretTemizle(); d.kip = "ana"; d.kat = null; }
+    clearTimeout(zaman); d.q = girdi.value; d.durum = null;
+    if (d.q.trim().length < 3) { ++d.no; clearTimeout(iskZ); ciz(); return; }
+    ciz(); zaman = setTimeout(() => yaz(d.q.trim()), 500); // arama kotası dar: yazma bitince tek istek
+  };
+  girdi.onfocus = () => { main.classList.add("klavye-acik"); if (d.kip === "kat") girdi.select(); };
+  girdi.onblur = () => main.classList.remove("klavye-acik");
+
+  // ---- seçim: yalnız seçilen yer saklanır ----
+  const git = (y) => { if (d.evEkle) { yerler[d.evEkle] = { ad: y.ad, lat: y.lat, lon: y.lon }; dep.sakla(d.evEkle); d.evEkle = null; girdi.value = ""; d.q = ""; d.durum = null; ciz(); return; } kapat(); dep.yerSec({ ad: y.ad, lat: y.lat, lon: y.lon }); };
+  function silGeriAl(yer, i, mesaj) {
+    d.silinen = { yer, i }; const g = $("geriAl"); g.hidden = false; g.querySelector(".m").textContent = mesaj; clearTimeout(geriZ);
+    geriZ = setTimeout(() => { g.hidden = true; d.silinen = null; ciz(); }, 5000);
+  }
+  main.addEventListener("click", (ev) => {
+    const t = ev.target, c = (s) => t.closest(s); let h;
+    if (c("[data-geri]")) return d.kip === "kat" ? katKapat() : d.evEkle ? (d.evEkle = null, girdi.value = "", d.q = "", ciz()) : kapat();
+    if (c("[data-alan-temizle]")) { if (d.kip === "kat") return katKapat(); girdi.value = ""; d.q = ""; d.durum = null; ++d.no; ciz(); return girdi.focus(); }
+    if ((h = c("[data-hizli]"))) { const k = h.dataset.hizli; if (k === "kayit") return $("kay-grup")?.scrollIntoView({ block: "start" }); if (yerler[k]) return git(yerler[k]); d.evEkle = k; girdi.value = ""; d.q = ""; ciz(); return girdi.focus(); }
+    if ((h = c("[data-kat]"))) return katYukle(h.dataset.kat);
+    if ((h = c("[data-son]"))) return git(yerler.son[Number(h.dataset.son)]);
+    if ((h = c("[data-kayit]"))) return git(yerler.kayit[Number(h.dataset.kayit)]);
+    if ((h = c("[data-snc]"))) return git(d.liste[Number(h.dataset.snc)]);
+    if ((h = c("[data-yol]"))) return git(d.liste[Number(h.dataset.yol)]);
+    if ((h = c("[data-kr]"))) return sec(Number(h.dataset.kr));
+    if ((h = c("[data-sil]"))) { const i = Number(h.dataset.sil), y = yerler.son[i]; yerler.son = yerler.son.filter((_, j) => j !== i); dep.sakla("son"); silGeriAl([y], i, `“${y.ad}” silindi`); return ciz(); }
+    if (c("[data-temizle-son]")) { const hepsi = yerler.son; yerler.son = []; dep.sakla("son"); silGeriAl(hepsi, 0, "Son aramalar temizlendi"); return ciz(); }
+    if (c("[data-geri-al]")) { if (d.silinen) { yerler.son = geriKoy(yerler.son, d.silinen.yer, d.silinen.i); dep.sakla("son"); } $("geriAl").hidden = true; d.silinen = null; clearTimeout(geriZ); return ciz(); }
+    if (c("[data-tekrar]")) { if (d.kip === "kat") return katYukle(d.kat, d.yaricap); bellek.delete(`${d.q.trim().toLocaleLowerCase("tr-TR")}|${merkez()[0].toFixed(2)},${merkez()[1].toFixed(2)}`); return yaz(d.q.trim()); }
+    if (c("[data-genislet]")) return katYukle(d.kat, sonrakiYaricap(d.yaricap));
+    if (c("[data-kayitlara]")) { katKapat(); return $("kay-grup")?.scrollIntoView({ block: "start" }); }
+    if (c("[data-izin]")) return dep.konumAl().then((k) => { d.konum = k; return katYukle(d.kat, d.yaricap); }).catch(() => {});
+  });
+
+  function kapat() { ++d.no; clearTimeout(zaman); isaretTemizle(); d.acik = false; main.hidden = true; main.classList.remove("harita"); dep.ekranYenile(); }
+  function ac(evEkle = null) {
+    Object.assign(d, { acik: true, kip: "ana", q: "", durum: null, liste: [], kat: null, evEkle, konum: null }); girdi.value = ""; $("geriAl").hidden = true;
+    main.hidden = false; dep.ekranYenile(); ciz(); girdi.focus(); // dokunuş işleyicisi içinde: iOS klavyeyi yalnız böyle açar
+    dep.konumSessiz().then((k) => { if (d.acik && k) { d.konum = k; if (d.kip === "ana" && !girdi.value) ciz(); } });
+  }
+  /** Test kancası: çember halkası görünür alanda mı, ekrandaki çapı kaç px (yalnız konum içermeyen sayılar). */
+  const cember = () => { if (!cemberDaire) return null; const r = cemberDaire.geometry.coordinates[0], b = harita.getBounds(), x = r.map(([lo, la]) => harita.project([lo, la]).x);
+    return { sigdi: r.every(([lo, la]) => b.contains([lo, la])) && Math.min(...x) >= 0 && Math.max(...x) <= innerWidth, capPx: Math.round(Math.max(...x) - Math.min(...x)) }; };
+  return { get acik() { return d.acik; }, ac, kapat, cember };
+}

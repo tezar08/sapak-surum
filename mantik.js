@@ -53,3 +53,22 @@ export function konumdanHiz(once, simdi, mesafeFn) {
   if (d <= Math.max(3, (simdi.dog ?? 0) / 2)) return 0;
   return v > 70 ? NaN : v;
 }
+
+// --- Rota seçenekleri alt sayfası (taslak A): satır verisi (biçimleme app.js'te) ---
+export const MAX_SATIR = 3;
+export const farkMetni = (dk) => (dk >= 1 ? `+${dk} dk` : "");
+/** Yol adı: en uzun parçanın sokağı ("X üzerinden"); sokak adı yoksa boş. */
+export function yolAdi(manevralar) {
+  let en = 0, ad = "";
+  (manevralar ?? []).forEach((m, i, a) => { const son = i + 1 < a.length ? a[i + 1].mesafeM : m.mesafeM; if (m.sokak && m.tur !== "varis" && son - m.mesafeM > en) { en = son - m.mesafeM; ad = m.sokak; } });
+  return ad ? `${ad} üzerinden` : "";
+}
+/** En çok 3 satır; fark = en hızlıdan fazla dakika; çip yalnız birden çok rota varsa (tek rotada sahte karşılaştırma yok): En hızlı / Daha kısa; Ücretli yol/Feribot veri varsa. */
+export function rotaSatirlari(liste) {
+  const l = (liste ?? []).slice(0, MAX_SATIR), enHizli = Math.min(...l.map((r) => r.sureS)), enKisa = Math.min(...l.map((r) => r.mesafeM));
+  const hizliIdx = l.findIndex((r) => r.sureS === enHizli), kisaIdx = l.findIndex((r) => r.mesafeM === enKisa);
+  return l.map((r, i) => ({
+    sureS: r.sureS, mesafeM: r.mesafeM, farkDk: Math.round((r.sureS - enHizli) / 60), yol: yolAdi(r.manevralar),
+    cipler: [l.length > 1 && i === hizliIdx && "hizli", l.length > 1 && i === kisaIdx && kisaIdx !== hizliIdx && "kisa", r.ucretli && "ucretli", r.feribot && "feribot"].filter(Boolean),
+  }));
+}

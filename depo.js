@@ -1,7 +1,7 @@
 // Yerel veri (hesapsız, tek kaynak = localStorage). KISITLAR 2026-12-13: yalnız kullanıcının seçtiği hedefin adı+koordinatı (Ev/İş/son 10) saklanır;
 // arama yanıtı, liste ve adres alanları saklanmaz. Saf işlevler (DOM yok) birim testlenir.
 export const SON_SAYI = 10;
-export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", erken: false, duzey: 100, hiz: 1, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, takipS: 10, ekranAcik: true };
+export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", sesTur: "noral", sesAd: "", erken: false, duzey: 100, hiz: 1, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, takipS: 10, ekranAcik: true };
 
 export function oku(ls, k, v) { try { const s = ls.getItem(k); return s == null ? v : JSON.parse(s); } catch { return v; } }
 export function yaz(ls, k, v) { try { ls.setItem(k, JSON.stringify(v)); } catch { /* depolama dolu/kapalı: ayar bu oturumda kalır */ } }
@@ -28,6 +28,14 @@ export function sonEkle(liste, yer, t) {
   if (!Number.isFinite(yer.lat) || !Number.isFinite(yer.lon) || !yer.ad) return liste;
   return [temiz(yer, t), ...liste.filter((x) => anah(x) !== anah(yer))].slice(0, SON_SAYI);
 }
+/** Silinen satır(lar)ı geri koy (Geri al): i konumuna, en çok SON_SAYI, tekrar yok. */
+export const geriKoy = (liste, yerler, i) => { const k = new Set(liste.map(anah)); const ek = yerler.filter((y) => !k.has(anah(y))); return [...liste.slice(0, i), ...ek, ...liste.slice(i)].slice(0, SON_SAYI); };
+export const KAYIT_SAYI = 20;
+/** Kayıtlı yer: varsa çıkar, yoksa başa ekle (kullanıcının kendi seçimi; yalnız ad+koordinat). */
+export function kayitDegistir(liste, y) {
+  const var_ = liste.some((x) => anah(x) === anah(y));
+  return var_ ? liste.filter((x) => anah(x) !== anah(y)) : [{ ad: String(y.ad).slice(0, 120), lat: Number(y.lat), lon: Number(y.lon), t: y.t }, ...liste].slice(0, KAYIT_SAYI);
+}
 /** Bitirilen sürüşü toplama ekle (km toplam + ay anahtarı "YYYY-AA"). */
 export function istatistikEkle(ist, km, tarih) {
   const ay = `${tarih.getFullYear()}-${String(tarih.getMonth() + 1).padStart(2, "0")}`;
@@ -43,6 +51,8 @@ export function goreceTarih(t, simdi, ayAdi = (d) => d.toLocaleDateString("tr-TR
   return ayAdi(new Date(t));
 }
 /** Güncelleme sonrası ilk açılış mı? gorulen yoksa ilk kurulum: gösterme (çağıran yalnız kaydeder). Sürümler "a.b.c" sayısal. */
+/** Görülen sürüm kaydı, yenilik sisteminden önceki sürümü kullanmış biri için yoktur: başka sapak.* verisi varsa güncellemedir ("0.0.0"), yoksa ilk kurulum (null). */
+export const gorulenSurum = (anahtarlar, kayit) => kayit ?? (anahtarlar.some((k) => k.startsWith("sapak.") && k !== "sapak.gorulenSurum") ? "0.0.0" : null);
 export function yenilikGoster(gorulen, mevcut) {
   if (!gorulen) return false;
   const a = gorulen.split(".").map(Number), b = mevcut.split(".").map(Number);

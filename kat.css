@@ -1,0 +1,61 @@
+/* ek: stil.css'e eklenecek — kategori aile token'ları (değerler KATEGORI-ESLEME.md, PALET 2026-12-14)
+ * Kural: DAİRE (aile rengi) = dünyadaki yer; KARE (--karo) = senin yerin. Turuncu ve vurgu (mavi/lime) hiçbir aileye verilmez. */
+:root{
+  --kat-arac-zemin:#0e7a87;      --kat-arac-glif:#ffffff;
+  --kat-ulasim-zemin:#3b4cc0;    --kat-ulasim-glif:#ffffff;
+  --kat-yeme-zemin:#e0a81a;      --kat-yeme-glif:#2e2100;      --kat-yeme-kenar-ac:#b8860b;
+  --kat-alisveris-zemin:#b0287f; --kat-alisveris-glif:#ffffff;
+  --kat-saglik-zemin:#cf2e3a;    --kat-saglik-glif:#ffffff;
+  --kat-hizmet-zemin:#8a5524;    --kat-hizmet-glif:#ffffff;
+  --kat-doga-zemin:#1d8048;      --kat-doga-glif:#ffffff;
+  --kat-yer-zemin:#6b7686;       --kat-yer-glif:#ffffff;
+}
+[data-tema=koyu]{ /* tur 2: Apple koyu düzeni — doygun daire, açıktakine yakın (en çok %3 açıldı), beyaz glif >=4,6 */
+  --kat-arac-zemin:#187f8c;      --kat-arac-glif:#ffffff;
+  --kat-ulasim-zemin:#4a5ccc;    --kat-ulasim-glif:#ffffff;
+  --kat-yeme-zemin:#e0a81a;      --kat-yeme-glif:#2e2100;
+  --kat-alisveris-zemin:#b8358a; --kat-alisveris-glif:#ffffff;
+  --kat-saglik-zemin:#d23d48;    --kat-saglik-glif:#ffffff;
+  --kat-hizmet-zemin:#92602e;    --kat-hizmet-glif:#ffffff;
+  --kat-doga-zemin:#26854f;      --kat-doga-glif:#ffffff;
+  --kat-yer-zemin:#6b7686;       --kat-yer-glif:#ffffff;
+}
+/* TUR 6 aile ayrımı (MİMAR 2026-12-14 §2.1-2): hizmet arduvaz → bakır (yer gri tek başına kalır); ulaşım çivit-mavi (232°), alışveriş erikten fuşyaya (322°): aralarında 90° ton farkı.
+ * Harita etiketi: metin aile renginde DEĞİL, nötr (açık: mürekkep, koyu: yazı) + zıt hale; aile rengi yalnız dairede. */
+:root{--kat-etiket:var(--murekkep);--kat-etiket-hale:#fff}
+[data-tema=koyu]{--kat-etiket:var(--yazi);--kat-etiket-hale:#000}
+/* aile seçici → yerel değişken */
+[data-aile=arac]{--kz:var(--kat-arac-zemin);--kg:var(--kat-arac-glif)}
+[data-aile=ulasim]{--kz:var(--kat-ulasim-zemin);--kg:var(--kat-ulasim-glif)}
+[data-aile=yeme]{--kz:var(--kat-yeme-zemin);--kg:var(--kat-yeme-glif)}
+[data-aile=alisveris]{--kz:var(--kat-alisveris-zemin);--kg:var(--kat-alisveris-glif)}
+[data-aile=saglik]{--kz:var(--kat-saglik-zemin);--kg:var(--kat-saglik-glif)}
+[data-aile=hizmet]{--kz:var(--kat-hizmet-zemin);--kg:var(--kat-hizmet-glif)}
+[data-aile=doga]{--kz:var(--kat-doga-zemin);--kg:var(--kat-doga-glif)}
+[data-aile=yer]{--kz:var(--kat-yer-zemin);--kg:var(--kat-yer-glif)}
+/* kenar: tur 2 — koyuda daire/panel >=3,4 olduğundan kenar kalktı; açıkta yalnız yeme 1 px */
+[data-aile]{--kat-kenar:none}
+[data-aile=yeme]{--kat-kenar:1px solid var(--kat-yeme-kenar-ac)}
+/* tur 6: hizmet arduvazdan bakıra geçti; koyu kenar kuralı ölçüme göre (olcum.json) */
+
+/* TUR 3 (KISITLAR 2026-12-14 son satır): DOLU glif + ışıklı daire + beyaz halka + yumuşak gölge.
+ * Taslak A (seçilen, .kat): üstten ışık gradyanı (aile rengi açık → koyu), 2 px beyaz halka, iki katlı yumuşak gölge.
+ * Taslak B (karşılaştırma, .kat.duz): düz aile rengi + alt "dudak" (iç alt gölge), 1,5 px halka. */
+:root{--kat-halka:#fff;--kat-golge:0 1px 1.5px rgb(0 0 0/.28),0 2px 6px rgb(0 0 0/.16);--kat-isik:white;--kat-karanlik:black}
+[data-tema=koyu]{--kat-halka:color-mix(in srgb,#fff 92%,transparent);--kat-golge:0 1px 2px rgb(0 0 0/.55),0 3px 8px rgb(0 0 0/.35)}
+.kat{--kat-boy:40px;--kat-glif:22px;--kat-halka-k:2px;flex-shrink:0;box-sizing:border-box;width:var(--kat-boy);height:var(--kat-boy);border-radius:50%;
+  display:grid;place-items:center;color:var(--kg);
+  background:linear-gradient(180deg,color-mix(in oklab,var(--kz) 80%,var(--kat-isik)) 0%,var(--kz) 48%,color-mix(in oklab,var(--kz) 70%,var(--kat-karanlik)) 100%);
+  border:var(--kat-halka-k) solid var(--kat-halka);box-shadow:var(--kat-golge)}
+.kat svg{width:var(--kat-glif);height:var(--kat-glif);filter:drop-shadow(0 .5px 0 color-mix(in oklab,var(--kz) 60%,var(--kat-karanlik)))}
+[data-aile=yeme] .kat svg,.kat[data-aile=yeme] svg{filter:none}
+.kat.duz{--kat-halka-k:1.5px;background:var(--kz);box-shadow:inset 0 -3px 0 color-mix(in oklab,var(--kz) 66%,var(--kat-karanlik)),var(--kat-golge)}
+/* liste içinde (panel zemini) halka panelle birleşir → satırda halka ince */
+.satir .kat{--kat-halka-k:1px}
+/* boylar: satır 40/22 · çip 20/12 · harita iğnesi 30/17 + kuyruk */
+.kat.cip{--kat-boy:20px;--kat-glif:12px;--kat-halka-k:1px}
+.kat.igne{--kat-boy:32px;--kat-glif:18px;position:relative}
+.kat.igne::after{content:"";position:absolute;left:50%;top:calc(100% - 5px);width:9px;height:9px;z-index:-1;
+  background:color-mix(in oklab,var(--kz) 80%,var(--kat-karanlik));border-right:2px solid var(--kat-halka);border-bottom:2px solid var(--kat-halka);
+  border-bottom-right-radius:2px;transform:translateX(-50%) rotate(45deg);box-shadow:1px 1px 2px rgb(0 0 0/.3)}
+/* iğne kabı: MapLibre marker öğesi transform ile yığın bağlamı kurar; kuyruk dairenin arkasında kalır. Bağlantı noktası kuyruk ucu: anchor bottom, offset [0,-2]. */

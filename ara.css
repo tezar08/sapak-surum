@@ -1,0 +1,92 @@
+/* Tam ekran arama (taslak arama-2026-12-14 ortak.css + B/index.html, MİMAR 6 madde). Ham renk yok: stil.css + kat.css tokenları.
+ * Kategori simgeleri: simge/kategori.svg (tek dosya değişimiyle güncellenir; sprite id'leri sabit) + kat.css (aile renkleri). */
+.ara{font-size:17px}
+.ara .kaydir{padding:4px 16px calc(env(safe-area-inset-bottom,0px) + 24px);-webkit-mask-image:none;mask-image:none}
+.ara .kaydir.geri-var{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
+header.ara-ust{flex:none;display:flex;align-items:center;gap:10px;padding:calc(var(--ust) + 12px) 16px 12px}
+.alan{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:56px;padding:0 6px 0 16px;border-radius:var(--r-hap);background:var(--p-panel);border:var(--p-kenar);box-shadow:var(--p-golge);color:var(--p-yazi)}
+.alan:focus-within{outline:2px solid var(--odak);outline-offset:2px}
+.alan input{flex:1;min-width:0;height:44px;border:0;background:transparent;font:inherit;font-size:17px;color:var(--p-yazi);outline:none;padding:0}
+.alan input::placeholder{color:var(--p-yazi2);opacity:1}
+.alan #alanSimge{display:grid;place-items:center;flex-shrink:0;color:var(--p-yazi)}
+.alan>#alanSimge .kat{--kat-boy:30px;--kat-glif:17px}
+.alan .tem{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;color:var(--p-yazi2)}
+.tmz{min-height:44px;padding:0 16px;font-size:14px;font-weight:700;color:var(--vurgu)}
+.tmz:active{opacity:.6}
+.ara .karo{width:40px;height:40px;border-radius:12px}
+.ara .satir.ara-sat{min-height:68px;padding:0 4px 0 16px;gap:4px}
+.kart>.ara-sat+.ara-sat::before{left:72px!important}
+.sec{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:56px;border-radius:14px;transition:background-color .1s ease}
+.sec:active{background:var(--basili)}
+.ara-sat .metin{gap:2px}
+/* MİMAR 2: uzun başlık kesilmez, 2 satıra sarar; ikinci satır (mesafe · adres) tek satır, mesafe başta olduğundan kesilmez */
+.ara .ara-sat .bas{font-size:18px;line-height:23px;font-weight:400;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.ara .ara-sat .bas b,.ara .ara-sat .bas.b7{font-weight:700}
+.ara .ara-sat .alt{font-size:15px;line-height:20px}
+.kes{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.b7{font-weight:700}
+.sil{color:var(--yazi-2)}
+.durum{padding:16px 20px;gap:14px}
+.durum .ic{display:flex;align-items:center;gap:12px}
+.durum .bas{font-weight:700}
+.durum .dug{min-height:48px;align-self:flex-start}
+.iskl{display:flex;align-items:center;gap:12px;min-height:64px;padding:0 20px 0 16px;animation:nabiz 1.2s ease-in-out infinite alternate}
+.iskl .k{width:40px;height:40px;border-radius:12px;background:var(--seg-zemin);flex-shrink:0}
+.iskl .c{flex:1;display:flex;flex-direction:column;gap:8px}
+.iskl .c i{display:block;height:12px;border-radius:6px;background:var(--seg-zemin)}
+.iskl .c i+i{width:60%}
+@keyframes nabiz{to{opacity:.55}}
+.cipler{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scroll-snap-type:x proximity;margin:0 -16px;padding:4px 16px 10px;scrollbar-width:none}
+.cipler::-webkit-scrollbar,.kseridi::-webkit-scrollbar{display:none}
+.hc{flex:none;scroll-snap-align:start;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border-radius:var(--r-hap);background:var(--kart);border:var(--kart-kenar);box-shadow:var(--golge-k);font-size:15px;font-weight:700;color:var(--yazi)}
+.hc svg.gl{width:20px;height:20px;color:var(--karo-yazi)}
+.hc .d{font-size:13px;color:var(--yazi-2)}
+.hc.ekle{border:1.5px dashed var(--p-ayirici);box-shadow:none;background:transparent}
+.hc:active,.kc:active,.hap:active{transform:scale(.97)}
+.kseridi{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scroll-snap-type:x mandatory;margin:14px -16px 0;padding:0 16px 10px;scroll-padding-inline:16px;scrollbar-width:none}
+.kc{flex:none;width:calc((100vw - 46px) / 4);min-width:64px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 2px;border-radius:14px;font-size:14px;line-height:18px;font-weight:600;color:var(--yazi);text-align:center}
+.kc .kat{--kat-boy:48px;--kat-glif:24px}
+.ak-bas{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding-top:6px}
+.ak-bas h2.grup{margin:0 0 0 20px;font-size:15px}
+.akis>.ara-sat+.ak-bas{margin-top:6px;border-top:1.5px solid var(--p-ayirici)}
+.ara .akis{padding:0 0 6px;gap:8px;margin-top:12px}
+.yon-ok{width:44px;height:44px;display:grid;place-items:center;flex-shrink:0;color:var(--yazi-2)}
+.yon-ok svg.gl{width:20px;height:20px}
+svg.gl.dolu{fill:currentColor;stroke-width:1.2}
+.ara-sat.ilk{flex-wrap:wrap;padding-bottom:12px;row-gap:10px}
+.ara-sat.ilk .sec{flex-basis:100%}
+.hap{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;margin-left:56px;border-radius:var(--r-hap);font-size:15px;font-weight:700;box-shadow:none}
+.hap svg.gl{width:20px;height:20px}
+/* geri al hapı: altta durur, liste alt payı (.geri-var) son satırı örtmesini önler (MİMAR 3) */
+.geri-al{position:absolute;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;align-items:center;gap:12px;padding:4px 4px 4px 16px;border-radius:var(--r-hap);background:var(--yazi);color:var(--kart);box-shadow:var(--golge-k)}
+.geri-al .m{flex:1;min-width:0;font-size:15px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.geri-al .tmz{flex:none;color:var(--kart);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:360px){#sayfa-ara.klavye-acik .cipler{display:none}#sayfa-ara.klavye-acik .ara-sat{min-height:60px}}
+/* ── kategori haritası: gerçek harita arkada, başlık ve yaprak üstte ── */
+#sayfa-ara.harita{background:none;background-color:transparent;pointer-events:none}
+#sayfa-ara.harita header,#sayfa-ara.harita .yaprak,#sayfa-ara.harita .geri-al{pointer-events:auto}
+#sayfa-ara.harita .kaydir{display:none}
+.yaprak{position:relative;flex:none;margin-top:auto;height:45%;z-index:2;display:flex;flex-direction:column;background:var(--kart);border-radius:var(--r-kart) var(--r-kart) 0 0;box-shadow:var(--golge);padding:8px 0 env(safe-area-inset-bottom,0px)}
+.tutamak{width:40px;height:5px;border-radius:3px;background:var(--p-ayirici);margin:0 auto 6px;flex-shrink:0}
+.y-bas{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:2px 20px 6px;flex-shrink:0}
+.y-bas h2{margin:0;font-size:21px;line-height:26px;font-weight:700;color:var(--yazi)}
+.y-bas .alt{font-size:15px;color:var(--yazi-2);white-space:nowrap}
+.y-liste{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:0 0 12px;position:relative}
+.y-liste>*{flex-shrink:0}
+.y-liste>.ara-sat+.ara-sat::before{content:"";position:absolute;left:72px;right:20px;margin-top:-4.5px;height:1px;background:var(--ayirici)}
+/* MİMAR 5: seçili satır koyuda panelden ayrışır (daha dolu zemin + aile renginde ince halka) */
+.ara-sat.secili .sec{background:color-mix(in srgb,var(--kz) 12%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--kz) 45%,transparent)}
+[data-tema=koyu] .ara-sat.secili .sec{background:color-mix(in srgb,var(--kz) 30%,var(--kart));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--kz) 80%,#fff)}
+.y-durum{padding:6px 20px 12px;display:flex;flex-direction:column;gap:12px}
+.y-durum .ic{display:flex;align-items:center;gap:12px}
+.y-durum .bas{font-size:18px;line-height:23px;font-weight:700;color:var(--yazi)}
+.y-durum .alt{font-size:15px;line-height:20px;color:var(--yazi-2)}
+.y-durum .dug{box-shadow:none;min-height:48px;align-self:flex-start;padding:0 20px;border-radius:var(--r-hap);font-size:15px;font-weight:700}
+.y-durum .tmz{align-self:flex-start;padding-left:0;min-height:48px}
+/* harita iğneleri (MapLibre marker kabı kendi transform'unu yazar; içeride yalnız .igne-k) */
+.pin{cursor:pointer}
+.igne-k{position:relative;display:flex;flex-direction:column;align-items:center;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.igne-k.sec .kat{--kat-boy:44px;--kat-glif:24px}
+.igne-k .halka{position:absolute;top:-8px;left:50%;width:60px;height:60px;margin-left:-30px;border-radius:50%;background:color-mix(in srgb,var(--kz) 30%,transparent);z-index:-1}
+.igne-k .etk{position:absolute;top:100%;margin-top:6px;white-space:nowrap;padding:3px 10px;border-radius:var(--r-hap);background:var(--kart);color:var(--yazi);font-size:14px;font-weight:700;box-shadow:var(--golge-k)}
+@media (prefers-reduced-motion:reduce){.hc:active,.kc:active,.hap:active{transform:none}.iskl{animation:none}}

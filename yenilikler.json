@@ -1,5 +1,16 @@
 [
   {
+    "surum": "1.0.4",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "Yeni arama ekranı: Ev, İş, kayıtlı yerler ve son aramalar tek yerde",
+      "Kategoriye dokun (akaryakıt, kafe…): en yakınlar haritada, mesafe ve yön oku ile",
+      "Rota seçenekleri alt sayfada: süre, varış, fark ve çipler; dokun, haritada seç",
+      "Harita sade: atıf yazısı Ayarlar › Hakkında › Lisanslar bölümünde",
+      "Güncellemeden sonra yenilikler ekranı artık her zaman çıkıyor"
+    ]
+  },
+  {
     "surum": "1.0.3",
     "tarih": "2026-12-14",
     "maddeler": [
