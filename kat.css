@@ -23,7 +23,7 @@
 /* TUR 6 aile ayrımı (MİMAR 2026-12-14 §2.1-2): hizmet arduvaz → bakır (yer gri tek başına kalır); ulaşım çivit-mavi (232°), alışveriş erikten fuşyaya (322°): aralarında 90° ton farkı.
  * Harita etiketi: metin aile renginde DEĞİL, nötr (açık: mürekkep, koyu: yazı) + zıt hale; aile rengi yalnız dairede. */
 :root{--kat-etiket:var(--murekkep);--kat-etiket-hale:#fff}
-[data-tema=koyu]{--kat-etiket:var(--yazi);--kat-etiket-hale:#000}
+[data-tema=koyu]{--kat-etiket:#e6ebef;--kat-etiket-hale:#0e1519} /* MİMAR 1.0.10: koyuda siyah/beyaz ışıltı yok, hale zemin rengi */
 /* aile seçici → yerel değişken */
 [data-aile=arac]{--kz:var(--kat-arac-zemin);--kg:var(--kat-arac-glif)}
 [data-aile=ulasim]{--kz:var(--kat-ulasim-zemin);--kg:var(--kat-ulasim-glif)}

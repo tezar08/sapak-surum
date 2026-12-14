@@ -285,6 +285,7 @@ const konumSessiz = () => (param.get("konum") ? konumAl() : (navigator.permissio
 const arama = aramaKur({ $, harita, maplibregl, yerler, aracGet, konumAl, konumSessiz, puck: puckYaz, yerSec: (y) => hedefSec(y), sakla: (k) => yaz(ls, `sapak.${k}`, yerler[k]), ekranYenile: () => ekranGoster() });
 
 izleme.cember = () => arama.cember();
+izleme.boya = (id, ozellik) => harita.getPaintProperty(id, ozellik); // duman: tema boyası okuma
 
 // --- Ses ---
 const ses = new Ses(ayrintiDuzeyi(ayar)); ses.hiz = ayar.hiz; ses.duzey = ayar.duzey / 100; ses.acik = ayar.ses !== "kapali";

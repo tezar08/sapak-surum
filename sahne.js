@@ -20,6 +20,7 @@ export function sahneUygula(m, koyu, bina3b = true) {
       else if (/park|wood|grass|landcover|landuse_park/.test(id) && t === "fill") m.setPaintProperty(id, "fill-color", R.park);
       else if (/landuse|landcover/.test(id) && t === "fill") m.setPaintProperty(id, "fill-color", R.zemin);
       else if (t === "line" && /road|street|highway|bridge|tunnel/.test(id)) m.setPaintProperty(id, "line-color", /casing/.test(id) ? R.yolK : (R.yolT && /minor|service|track|path|pedestrian/.test(id) ? R.yolT : R.yol));
+      if (koyu && id === "road_area_pattern") m.setPaintProperty(id, "fill-opacity", 0.25); // MİMAR 1.0.10: yaya alanı beyaz tarama koyuda parlamasın
       if (t === "symbol" && m.getLayoutProperty(id, "text-field")) m.setLayoutProperty(id, "text-field", ["coalesce", ["get", "name:tr"], ["get", "name"]]);
       else if (/building/.test(id) && t === "fill") m.setLayoutProperty(id, "visibility", bina3b ? "none" : "visible");
       if (t === "fill-extrusion") { m.setPaintProperty(id, "fill-extrusion-color", R.bina); m.setPaintProperty(id, "fill-extrusion-opacity", 1); m.setPaintProperty(id, "fill-extrusion-vertical-gradient", true); m.setLayoutProperty(id, "visibility", bina3b ? "visible" : "none"); }

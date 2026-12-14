@@ -1,5 +1,13 @@
 [
   {
+    "surum": "1.0.11",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "Gece temasında harita yazıları daha net okunuyor",
+      "Alttaki düğmelerin arası artık tamamen temiz"
+    ]
+  },
+  {
     "surum": "1.0.10",
     "tarih": "2026-12-14",
     "maddeler": [

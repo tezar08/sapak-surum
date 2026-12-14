@@ -77,13 +77,17 @@ const ROTA_ALTI = "poi-sapak";
   }
 
   // Semt/mahalle/köy etiketleri: metin boyutu +1 (interpolate çıktılarına eklenir; zoom ifadesi '+' içine sarılamaz) ve rengi --p-yazi2'ye çek.
-  const artir = (v) => (typeof v === 'number' ? v + 1 : Array.isArray(v) && (v[0] === 'interpolate' || v[0] === 'interpolate-hcl' || v[0] === 'interpolate-lab')
-    ? v.map((x, i) => (i >= 3 && i % 2 === 0 ? artir(x) : x)) : Array.isArray(v) && v[0] === 'step' ? v.map((x, i) => (i >= 2 && i % 2 === 0 ? artir(x) : x)) : v);
+  const artir = (v, n = 1) => (typeof v === 'number' ? v + n : Array.isArray(v) && (v[0] === 'interpolate' || v[0] === 'interpolate-hcl' || v[0] === 'interpolate-lab')
+    ? v.map((x, i) => (i >= 3 && i % 2 === 0 ? artir(x, n) : x)) : Array.isArray(v) && v[0] === 'step' ? v.map((x, i) => (i >= 2 && i % 2 === 0 ? artir(x, n) : x)) : v);
+  const koyuMu = () => document.documentElement.dataset.tema === 'koyu';
   const YER_ETIKET = /^label_(other|village|town)$/;
   function yerAdiBelirginlestir(m) {
     for (const l of m.getStyle().layers) if (l.type === 'symbol' && YER_ETIKET.test(l.id)) {
-      const b = m.getLayoutProperty(l.id, 'text-size'); if (b != null) m.setLayoutProperty(l.id, 'text-size', artir(b));
+      const b = m.getLayoutProperty(l.id, 'text-size'); const town = l.id === 'label_town'; // MİMAR 1.0.10: z16 hiyerarşi, semt/ilçe adı +2 ve kalın; mahalle/köy +1
+      if (b != null) m.setLayoutProperty(l.id, 'text-size', artir(b, town ? 2 : 1));
+      if (town) m.setLayoutProperty(l.id, 'text-font', ['Noto Sans Bold']);
       m.setPaintProperty(l.id, 'text-color', tok('--p-yazi2'));
+      if (koyuMu()) { m.setPaintProperty(l.id, 'text-halo-color', tok('--kat-etiket-hale')); m.setPaintProperty(l.id, 'text-halo-width', 1.2); m.setPaintProperty(l.id, 'text-halo-blur', 0.5); } // koyuda siyah ışıltı yok; açıkta stil varsayılanı (beyaz)
     }
   }
   async function kur(m, { taslak = 'A', glif, kaynakKatman = 'poi', surus = true } = {}) {
@@ -100,8 +104,9 @@ const ROTA_ALTI = "poi-sapak";
     }
     m.addSource('poi-sapak', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     YER_ADI = m.getStyle().layers.find((l) => /^(label_|place)/.test(l.id))?.id;
+    // MİMAR 1.0.10: text-padding 8 = aynı adlı iskele/durak etiketi komşuda tekrarlanmasın.
     // Nötr etiket (MİMAR düzeltme 1): açık --murekkep + beyaz hale, koyu --yazi + siyah hale (ek.css --kat-etiket*), hale 2,5. Aile rengi yalnız dairede.
-    const yazi = tok('--kat-etiket'), hale = tok('--kat-etiket-hale');
+    const yazi = tok('--kat-etiket'), hale = tok('--kat-etiket-hale'), olaganRenk = tok('--p-yazi2') || yazi; // olağan POI daha soluk (öncelikli POI ile yer adı arasında kademe)
     // Üç katman, zoom eşiği minzoom ile: öncelikli z14.5 · olağan z16 · adsız/yer z17. Sürüşte (surus) etiket zorunlu: text-optional false →
     // etiketi yerleşemeyen POI'nin dairesi de çizilmez (MİMAR düzeltme 4). Gezinmede eski davranış (etiket isteğe bağlı, zoomla açılır).
     // MİMAR 1.0.9: açılış zoomunda (~13,5) etiket yığılmasın → yalnız sürücü için kritik POI (hastane, durak, akaryakıt: o<=3) z15'te; eczane/şarj/otopark/tren dahil dükkân, yemek, genel POI z16'dan.
@@ -113,11 +118,11 @@ const ROTA_ALTI = "poi-sapak";
         'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.8, 16, 1], 'icon-padding': 4, 'icon-allow-overlap': false, 'icon-optional': false,
         'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport',
         'text-field': surus ? ['get', 'ad'] : ['step', ['zoom'], '', etiketZ, ['get', 'ad']],
-        'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 12.5, 17, 14],
+        'text-font': ['Noto Sans Bold'], 'text-size': id === ROTA_ALTI + '-olagan' ? ['interpolate', ['linear'], ['zoom'], 15, 12.5, 16, 12, 17, 14] : ['interpolate', ['linear'], ['zoom'], 15, 12.5, 17, 14], // olağan POI z16'da 12 (yer adlarının altında kalsın)
         'text-variable-anchor': CAPA[T], 'text-radial-offset': ofs, 'text-justify': 'auto', 'text-max-width': 8, 'text-optional': !surus,
-        'text-padding': 2, 'text-letter-spacing': 0.01, 'text-pitch-alignment': 'viewport',
+        'text-padding': 8, 'text-letter-spacing': 0.01, 'text-pitch-alignment': 'viewport',
       },
-      paint: { 'text-color': yazi, 'text-halo-color': hale, 'text-halo-width': 2.5, 'text-halo-blur': 0 },
+      paint: { 'text-color': id === ROTA_ALTI + '-olagan' ? olaganRenk : yazi, 'text-halo-color': hale, 'text-halo-width': koyuMu() ? 1.2 : 2.5, 'text-halo-blur': koyuMu() ? 0.5 : 0 },
     }, YER_ADI);
     yerAdiBelirginlestir(m);
     const yenile = () => {
