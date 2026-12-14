@@ -1,0 +1,43 @@
+[
+  {
+    "surum": "1.0.3",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "Sürüşte harita eğik, gidiş yönünüz üstte; büyük konum oku",
+      "Yürüyüş ve bisiklet için yeni rota çizgileri",
+      "Hız sınırı rozeti; sınırı aşınca uyarı (Ayarlar'dan sesli)",
+      "Otomatik tema gün doğumu ve batımına göre açılır",
+      "iPhone'da ekran tam boy; güncelleme düğmesi ve yenilikler ekranı"
+    ]
+  },
+  {
+    "surum": "1.0.2",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "Yepyeni telefon tasarımı: harita, rota ve ayarlar baştan çizildi",
+      "Açılışta konumunuz varsa harita 3B sokak görünümüyle başlar",
+      "Koyu temada yazılar ve harita atfı daha okunur",
+      "iPhone'da alt kenardaki gri bant giderildi",
+      "Yeni sürüm hazır olunca \"Güncelleme hazır\" düğmesi çıkar; geçmiş: Ayarlar › Yenilikler"
+    ]
+  },
+  {
+    "surum": "1.0.1",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "Rota ve arama artık daha güvenli bir yoldan çalışır",
+      "Günlük sınır dolarsa açık bir uyarı görürsünüz",
+      "Açılışta ve sürüşe geçerken açık renk parlaması giderildi"
+    ]
+  },
+  {
+    "surum": "1.0.0",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "İlk sürüm: sürüş için sade harita, rota seçenekleri ve sesli yönlendirme",
+      "Rota üstünde hava uyarıları",
+      "Kişisel tahmin: gidişlerinizden öğrenip varış süresini düzeltir",
+      "Açılış ve sürüş geçişleri baştan yapıldı"
+    ]
+  }
+]

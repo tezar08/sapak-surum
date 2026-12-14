@@ -1,7 +1,7 @@
 // Yerel veri (hesapsız, tek kaynak = localStorage). KISITLAR 2026-12-13: yalnız kullanıcının seçtiği hedefin adı+koordinatı (Ev/İş/son 10) saklanır;
 // arama yanıtı, liste ve adres alanları saklanmaz. Saf işlevler (DOM yok) birim testlenir.
 export const SON_SAYI = 10;
-export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", erken: false, duzey: 100, hiz: 1, tema: "sistem", bina3b: true, hizGoster: true, takipS: 10, ekranAcik: true };
+export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", erken: false, duzey: 100, hiz: 1, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, takipS: 10, ekranAcik: true };
 
 export function oku(ls, k, v) { try { const s = ls.getItem(k); return s == null ? v : JSON.parse(s); } catch { return v; } }
 export function yaz(ls, k, v) { try { ls.setItem(k, JSON.stringify(v)); } catch { /* depolama dolu/kapalı: ayar bu oturumda kalır */ } }
@@ -41,4 +41,11 @@ export function goreceTarih(t, simdi, ayAdi = (d) => d.toLocaleDateString("tr-TR
   const fark = Math.round((gun(simdi) - gun(new Date(t))) / 864e5);
   if (fark <= 0) return "Bugün"; if (fark === 1) return "Dün"; if (fark < 7) return `${fark} gün önce`;
   return ayAdi(new Date(t));
+}
+/** Güncelleme sonrası ilk açılış mı? gorulen yoksa ilk kurulum: gösterme (çağıran yalnız kaydeder). Sürümler "a.b.c" sayısal. */
+export function yenilikGoster(gorulen, mevcut) {
+  if (!gorulen) return false;
+  const a = gorulen.split(".").map(Number), b = mevcut.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return b[i] > a[i];
+  return false;
 }

@@ -20,3 +20,24 @@ export function rotadaKes(n, m) {
   }
   const s = n[n.length - 1]; return { nokta: s, kalan: [s, s] };
 }
+/** a→b yönü, derece (0 = kuzey, saat yönü). */
+export function yon(a, b) {
+  const dLon = (b[1] - a[1]) * rad, la1 = a[0] * rad, la2 = b[0] * rad;
+  return ((Math.atan2(Math.sin(dLon) * Math.cos(la2), Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dLon)) / rad) + 360) % 360;
+}
+/** Rotanın [m] metresindeki gidiş yönü: oradan 30 m ilerideki noktaya (kamera bearing yedeği; kuzeye düşmez). */
+export function rotaYonu(n, m) {
+  const a = rotadaKes(n, m).nokta, b = rotadaKes(n, m + 30).nokta;
+  if (a[0] === b[0] && a[1] === b[1]) return yon(rotadaKes(n, Math.max(0, m - 30)).nokta, a); // rota sonu: son 30 m
+  return yon(a, b);
+}
+/** [-180,180) en kısa açı farkı. */
+export const aciFark = (a, b) => ((((b - a) % 360) + 540) % 360) - 180;
+/** Araç zoom kademesi (MOTION §2): <30 · 30-60 · 60-90 · >90 km/sa, 5 km/sa histerezis; önceki kademeyi alır. */
+export const ZOOM_KADEME = [17.2, 16.6, 16, 15.4];
+export function zoomKademe(kmh, onceki = 0) {
+  const T = [30, 60, 90]; let i = onceki;
+  while (i < 3 && kmh >= T[i] + 5) i++;
+  while (i > 0 && kmh < T[i - 1] - 5) i--;
+  return i;
+}

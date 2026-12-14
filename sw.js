@@ -1,9 +1,11 @@
 // Sapak service worker. SURUM ve KABUK kur.mjs tarafından doldurulur (içerik özeti): dosya değişince SW değişir,
-// tarayıcı yeni SW'yi kurar, eski önbellek silinir, sayfa controllerchange ile bir kez yenilenir.
-const SURUM = "34e50a2bce7e";
-const KABUK = ["./","anons.js","app.js","ayar.js","depo.js","geo.js","hata.js","index.html","manifest.webmanifest","mantik.js","sahne.js","sayfalar.js","simge/apple-touch-180.png","simge/maskable-512.png","simge/pwa-192.png","simge/pwa-512.png","stil.css","tomtom.js","vendor/core.js","vendor/maplibre-gl.css","vendor/maplibre-gl.js","veri.js","yazi/Inter-OFL.txt","yazi/InterVariable.woff2"];
+// tarayıcı yeni SW'yi kurar, eski önbellek silinir, kullanıcı onaylayınca controllerchange ile sayfa bir kez yenilenir.
+const SURUM = "7d521734f152";
+const KABUK = ["./","anons.js","app.js","ayar.js","depo.js","geo.js","hata.js","index.html","manifest.webmanifest","mantik.js","sahne.js","sayfalar.js","simge/apple-touch-180.png","simge/maskable-512.png","simge/pwa-192.png","simge/pwa-512.png","stil.css","tomtom.js","vendor/core.js","vendor/maplibre-gl.css","vendor/maplibre-gl.js","veri.js","yazi/Inter-OFL.txt","yazi/InterVariable.woff2","yenilikler.json"];
 const ONBELLEK = `sapak-${SURUM}`;
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(ONBELLEK).then((c) => c.addAll(KABUK)).then(() => self.skipWaiting())); });
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(ONBELLEK).then((c) => c.addAll(KABUK))); });
+// Yeni sürüm kendiliğinden devralmaz: sayfa "Güncelle" hapına dokunulunca postMessage ile söyler (sürüşü yarıda kesmemek için).
+self.addEventListener("message", (e) => { if (e.data === "skipWaiting") self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith("sapak-") && x !== ONBELLEK).map((x) => caches.delete(x)))).then(() => self.clients.claim()));
 });

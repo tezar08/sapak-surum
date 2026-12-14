@@ -3,11 +3,11 @@
 import { hataDinle, hatalar } from "./hata.js";
 import { ORNEK_ROTALAR } from "./veri.js";
 import { Ses } from "./anons.js";
-import { rotadaKes, uzunluk } from "./geo.js";
+import { rotadaKes, uzunluk, mesafe, rotaYonu, aciFark, zoomKademe, ZOOM_KADEME } from "./geo.js";
 import { ARAC_URL } from "./ayar.js";
-import { cizgiVeri, cokCizgiVeri, kullaniciJesti } from "./mantik.js";
+import { cizgiVeri, cokCizgiVeri, kullaniciJesti, kumulatif, noktaIndeksi, gecerliSinir, asimMi, uyariZamani, ZAYIF_KONUM_M, metrePiksel0, geceMi, manevraMetni, konumdanHiz } from "./mantik.js";
 import { rotalariCoz, sonuclariCoz } from "./tomtom.js";
-import { ayarYukle, ayarKaydet, ayrintiDuzeyi, oku, yaz, sonEkle, istatistikEkle, ayAnahtari } from "./depo.js";
+import { ayarYukle, ayarKaydet, ayrintiDuzeyi, oku, yaz, sonEkle, istatistikEkle, ayAnahtari, yenilikGoster } from "./depo.js";
 import { sahneUygula, sahneUret, bina3bAc, SAHNE_MIN_ZOOM } from "./sahne.js";
 import { ayarlarHtml, profilHtml, yerlerHtml, sekmeSimge, e } from "./sayfalar.js";
 
@@ -27,13 +27,16 @@ let ist = oku(ls, "sapak.ist", { km: 0, surus: 0, ay: {} });
 const profil = oku(ls, "sapak.profil", { ad: "", arac: "" });
 const kaydet = () => ayarKaydet(ls, ayar);
 let mod = "acilis", sayfa = null, ayarAlt = null, yerMenu = -1, aktifMod = ayar.mod; // mod: acilis | rotalar | surus
-const bilgi = { surum: null, onbellekMB: null, guncelleme: null, lisansAcik: false };
+const bilgi = { surum: null, yenilikler: [], onbellekMB: null, guncelleme: null, lisansAcik: false };
+let onayli = false, bekleyenSw = null; // indirilmiş ama devralmamış yeni service worker ("Güncelleme hazır" hapı)
 
 // --- Tema: Sistem / Açık / Koyu ---
 const STIL = "https://tiles.openfreemap.org/styles/liberty"; // açık/koyu fark sahne.js paletinden gelir
-const sistemKoyu = matchMedia("(prefers-color-scheme: dark)");
 const temaParam = ["acik", "koyu"].includes(param.get("tema")) ? param.get("tema") : null; // test/kıyas: ?tema=acik|koyu (kaydedilmez)
-const etkinTema = () => temaParam || (ayar.tema === "sistem" ? (sistemKoyu.matches ? "koyu" : "acik") : ayar.tema);
+// "Otomatik" = gün doğumu/batımı (konum varsa onun, yoksa İstanbul); sistem temasına bakılmaz. ?simdi=ISO yalnız test içindir.
+let temaKonum = [41.01, 28.97];
+const simdi = () => (param.get("simdi") ? new Date(param.get("simdi")) : new Date());
+const etkinTema = () => temaParam || (ayar.tema === "sistem" ? (geceMi(simdi(), temaKonum[0], temaKonum[1]) ? "koyu" : "acik") : ayar.tema);
 const renk = (ad) => getComputedStyle(document.documentElement).getPropertyValue(ad).trim();
 let haritaStil = etkinTema();
 document.documentElement.dataset.tema = haritaStil;
@@ -42,28 +45,64 @@ function temaUygula() {
   if (harita && haritaStil !== etkinTema()) { haritaStil = etkinTema(); harita.setStyle(STIL); }
 }
 
+// iOS 26 ana ekran uygulamasında 100dvh/fixed kısa kalabilir (WebKit 316008): yükseklik gerçek innerHeight ile yazılır.
+if (navigator.standalone) { const yh = () => document.documentElement.style.setProperty("--app-h", innerHeight + "px"); yh(); addEventListener("resize", yh); }
 // --- Harita (MapLibre GL JS + OpenFreeMap, anahtarsız) ---
 let rota = GERCEK ? null : ORNEK_ROTALAR[0], liste = [], surus = null, varildi = false, toplamM = 0;
-const harita = new maplibregl.Map({ container: "harita", style: STIL, center: [29.017, 41.033], zoom: 13.5, attributionControl: { compact: true } });
-// MapLibre küçük atıf ilk yüklemede açık gelir ve çiplerin üstüne biner: kapalı (i) olarak başlat; dokununca açılır (OSM atıf rehberi küçük ekranda buna izin verir).
-harita.once("load", () => { const a = document.querySelector(".maplibregl-ctrl-attrib"); a?.classList.remove("maplibregl-compact-show"); a?.removeAttribute("open"); });
-izleme.gorunum = () => ({ z: harita.getZoom(), pitch: harita.getPitch() }); // test: açılış görünümü (konum içermez)
-function rotaYaz(nokta) { const v = cizgiVeri(nokta); izleme.rotaOge = v.features.length; harita.getSource("rota")?.setData(v); }
+const harita = new maplibregl.Map({ container: "harita", style: STIL, center: [29.017, 41.033], zoom: 13.5, attributionControl: false });
+// Atıf (OSM lisansı): sol altta küçük soluk metin; dokununca tam atıf açılır/kapanır.
+$("atif").onclick = () => { $("atifTam").hidden = !$("atifTam").hidden; };
+izleme.gorunum = () => ({ z: harita.getZoom(), pitch: harita.getPitch(), bearing: harita.getBearing() });
+izleme.katman = (id) => harita.getLayoutProperty(id, "visibility") ?? "visible"; // test: çizgi katmanı görünürlüğü // test: açılış görünümü (konum içermez)
+function rotaYaz(nokta) { izleme.rotaIlk = nokta?.[0] ?? null; const v = cizgiVeri(nokta); izleme.rotaOge = v.features.length; harita.getSource("rota")?.setData(v); }
 const altYaz = () => harita.getSource("alt")?.setData(cokCizgiVeri(liste.filter((r) => r !== rota).map((r) => r.nokta)));
 const nokta = ([la, lo]) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [lo, la] } });
+// Çizgi genişlikleri zoom ile üstel ölçeklenir (DETAY mikro: z12 0,6 · z16 1 · z19 1,6).
+const genis = (w) => ["interpolate", ["exponential", 1.5], ["zoom"], 12, w * 0.6, 16, w, 19, w * 1.6];
+// Yürüyüş noktası: halka (hw) + dolgu (r); 2x çözünürlük.
+function noktaResmi(ad, r, dolgu, halka, hw) {
+  if (harita.hasImage(ad)) harita.removeImage(ad);
+  const n = Math.ceil((r + hw) * 4) + 2, cv = document.createElement("canvas"); cv.width = cv.height = n; const g = cv.getContext("2d");
+  g.beginPath(); g.arc(n / 2, n / 2, (r + hw) * 2, 0, 7); g.fillStyle = halka; g.fill(); g.beginPath(); g.arc(n / 2, n / 2, r * 2, 0, 7); g.fillStyle = dolgu; g.fill();
+  harita.addImage(ad, g.getImageData(0, 0, n, n), { pixelRatio: 2 });
+}
 function katmanlar() {
   const cizgi = { "line-cap": "round", "line-join": "round" };
   harita.addSource("alt", { type: "geojson", data: cokCizgiVeri(liste.filter((r) => r !== rota).map((r) => r.nokta)) });
   harita.addSource("rota", { type: "geojson", data: cizgiVeri(rota?.nokta) });
-  harita.addLayer({ id: "alt-kenar", type: "line", source: "alt", layout: cizgi, paint: { "line-color": renk("--p-gri-kenar"), "line-width": 11 } });
-  harita.addLayer({ id: "alt", type: "line", source: "alt", layout: cizgi, paint: { "line-color": renk("--p-gri-rota"), "line-width": 5.5 } });
-  harita.addLayer({ id: "rota-hale", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota-golge"), "line-width": 22, "line-opacity": 0.35, "line-blur": 8 } });
-  harita.addLayer({ id: "rota-kenar", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota-kenar"), "line-width": 16 } });
-  harita.addLayer({ id: "rota", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota"), "line-width": 10 } });
-  harita.addSource("arac", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  harita.addLayer({ id: "arac", type: "circle", source: "arac", paint: { "circle-radius": 11, "circle-color": renk("--p-vurgu"), "circle-stroke-width": 3.5, "circle-stroke-color": renk("--beyaz") } });
+  noktaResmi("yaya-nokta", 4, renk("--p-rota"), renk("--puck-kenar"), 2); noktaResmi("alt-nokta", 3.5, renk("--p-gri-rota"), renk("--p-gri-kenar"), 2);
+  const boyut = ["interpolate", ["linear"], ["zoom"], 14, 0.7, 17, 1, 19, 1.25];
+  const sembol = { "symbol-placement": "line", "symbol-spacing": 13, "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-pitch-alignment": "map", "icon-rotation-alignment": "map", "icon-size": boyut };
+  const sol = { "line-opacity-transition": { duration: 200 } };
+  harita.addLayer({ id: "alt-kenar", type: "line", source: "alt", layout: cizgi, paint: { "line-color": renk("--p-gri-kenar"), "line-width": genis(11), ...sol } });
+  harita.addLayer({ id: "alt", type: "line", source: "alt", layout: cizgi, paint: { "line-color": renk("--p-gri-rota"), "line-width": genis(5.5), ...sol } });
+  harita.addLayer({ id: "alt-nokta", type: "symbol", source: "alt", layout: { ...sembol, "icon-image": "alt-nokta" }, paint: { "icon-opacity-transition": { duration: 200 } } });
+  harita.addLayer({ id: "rota-hale", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota-golge"), "line-width": genis(22), "line-opacity": 0.35, "line-blur": 8 } });
+  harita.addLayer({ id: "rota-kenar", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota-kenar"), "line-width": genis(16) } });
+  harita.addLayer({ id: "rota", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota"), "line-width": genis(10) } });
+  harita.addLayer({ id: "rota-orta", type: "line", source: "rota", layout: { "line-cap": "butt", "line-join": "round" }, paint: { "line-color": renk("--puck-kenar"), "line-width": 1.6, "line-dasharray": [3, 3] } });
+  harita.addLayer({ id: "rota-serit", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota"), "line-width": 6, "line-opacity": 0.18 } });
+  harita.addLayer({ id: "rota-nokta", type: "symbol", source: "rota", layout: { ...sembol, "icon-image": "yaya-nokta" } });
+  harita.addSource("dogruluk", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  harita.addLayer({ id: "dogruluk", type: "circle", source: "dogruluk", paint: { "circle-color": renk("--p-vurgu"), "circle-opacity": 0, "circle-stroke-color": renk("--p-vurgu"), "circle-stroke-width": 1, "circle-stroke-opacity": 0, "circle-opacity-transition": { duration: 300 }, "circle-stroke-opacity-transition": { duration: 300 }, "circle-pitch-alignment": "map", "circle-radius": 0 } });
   yuruyusCizgisi();
-  izleme.rotaCizildi = true; izleme.rotaOge = rota ? 1 : 0;
+  izleme.rotaCizildi = true; izleme.rotaOge = rota ? 1 : 0; dogrulukCiz();
+}
+// Konum doğruluk halkası: coords.accuracy metre yarıçaplı daire; piksel yarıçapı zoom ile 2^z katlanır (üstel interpolasyon), enlem düzeltmeli.
+const HALKA_MIN_M = 15;
+let dogruluk = null; // { lat, lon, m }
+function dogrulukCiz() {
+  const s = harita?.getSource?.("dogruluk"); if (!s) return;
+  s.setData(dogruluk ? nokta([dogruluk.lat, dogruluk.lon]) : { type: "FeatureCollection", features: [] });
+  const r0 = dogruluk ? metrePiksel0(dogruluk.m, dogruluk.lat) : 0;
+  const gorun = !!dogruluk && dogruluk.m > HALKA_MIN_M; // MOTION §4: ≤15 m'de halka kaybolur
+  harita.setPaintProperty("dogruluk", "circle-opacity", gorun ? 0.12 : 0); harita.setPaintProperty("dogruluk", "circle-stroke-opacity", gorun ? 0.35 : 0);
+  harita.setPaintProperty("dogruluk", "circle-radius", ["interpolate", ["exponential", 2], ["zoom"], 0, r0, 24, r0 * 2 ** 24]);
+}
+function dogrulukYaz(lat, lon, m) {
+  if (!Number.isFinite(m) || m <= 0) { dogruluk = null; } else { dogruluk = { lat, lon, m }; }
+  izleme.dogrulukM = dogruluk?.m ?? null; $("zayif").hidden = !(dogruluk && dogruluk.m > ZAYIF_KONUM_M);
+  dogrulukCiz();
 }
 // Sahne (palet, 3B bina, ağaç, ışık) önce, rota katmanları üstüne; tema değişince stil yeniden yüklenir ve ikisi de yeniden eklenir.
 let sahneMerkez = null;
@@ -76,20 +115,24 @@ harita.on("idle", () => {
   if (sahneMerkez && Math.abs(c.lat - sahneMerkez.lat) < 0.0015 && Math.abs(c.lng - sahneMerkez.lng) < 0.0015) return;
   try { sahneUret(harita, haritaStil === "koyu"); sahneMerkez = c; } catch { /* kaynak karoları hazır değil: sonraki idle'da denenir */ }
 });
-function sigdir() {
+function sigdir(sure = 0) {
   if (!rota) return;
   const b = new maplibregl.LngLatBounds(); rota.nokta.forEach(([la, lo]) => b.extend([lo, la]));
-  harita.fitBounds(b, { padding: { top: 120, bottom: 320, left: 40, right: 40 }, duration: 0 });
+  if (!sure) { harita.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); // takip kamerasının üst payı genel bakışa taşınmasın
+    harita.fitBounds(b, { padding: { top: 120, bottom: 320, left: 40, right: 40 }, bearing: 0, pitch: 0, duration: 0 }); return; }
+  const pb = takipPadding().bottom; // sürüşte genel bakış (MOTION §3)
+  harita.fitBounds(b, { padding: { top: 120, bottom: pb + 24, left: 48, right: 48 }, bearing: 0, pitch: 0, duration: sureAz(sure), easing: INOUT });
 }
-/** Yürüyüşte rota noktalı çizilir (taslak: kenar 16 + nokta dizisi 9), diğer modlarda düz çizgi. */
+/** Mod çizgi dili (DETAY): araç hale+kenar+dolgu · yürüyüş rehber şerit + halkalı nokta · bisiklet şeritli yol; alternatifler gri. */
 function yuruyusCizgisi() {
   if (!harita.getLayer("rota")) return;
-  const y = aktifMod === "pedestrian";
-  harita.setPaintProperty("rota", "line-dasharray", y ? [0.01, 1.9] : null);
-  harita.setPaintProperty("rota", "line-width", y ? 9 : 10);
-  harita.setPaintProperty("rota-kenar", "line-width", y ? 16 : 16);
-  harita.setLayoutProperty("rota-hale", "visibility", y ? "none" : "visible");
+  const m = aktifMod, y = m === "pedestrian", b = m === "bicycle", g = (acik) => (acik ? "visible" : "none");
+  const gorun = { "rota-hale": !y && !b, "rota-kenar": !y, "rota": !y, "rota-orta": b, "rota-serit": y, "rota-nokta": y, "alt-kenar": !y, "alt": !y, "alt-nokta": y };
+  for (const [id, a] of Object.entries(gorun)) harita.setLayoutProperty(id, "visibility", g(a));
+  harita.setPaintProperty("rota-kenar", "line-width", genis(b ? 12 : 16));
+  harita.setPaintProperty("rota", "line-width", genis(b ? 8 : 10));
 }
+const altOpaklik = (o) => { harita.getLayer("alt") && [["alt-kenar", "line-opacity"], ["alt", "line-opacity"], ["alt-nokta", "icon-opacity"]].forEach(([id, p]) => harita.setPaintProperty(id, p, o)); };
 
 // --- Rota seçimi: süre balonları (haritada), alt sayfa ---
 let balonlar = [];
@@ -122,8 +165,8 @@ function rotaPaneliYaz() {
   document.querySelectorAll("#mod button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mod === aktifMod)));
 }
 function rotaSec(r) {
-  rota = r; surus = null; varildi = false;
-  rotaYaz(rota.nokta); altYaz(); balonlariYenile(); rotaPaneliYaz();
+  rota = r; surus = null; varildi = false; sinirKum = null;
+  rotaYaz(rota.nokta); altYaz(); altOpaklik(1); balonlariYenile(); rotaPaneliYaz();
 }
 function rotalariGoster(l, ad) {
   liste = l; mod = "rotalar"; sayfa = null; $("hedefAd").textContent = ad || hedef?.ad || "";
@@ -156,6 +199,7 @@ function sonuclariYaz(l) {
     b.onclick = () => hedefSec(s);
     li.append(b); return li;
   }));
+  hapGuncelle();
 }
 $("ara").oninput = () => {
   clearTimeout(aramaZamani);
@@ -176,7 +220,7 @@ function konumAl() {
   if (k) return Promise.resolve(k.split(",").map(Number));
   return new Promise((ok, red) => {
     if (!("geolocation" in navigator)) return red(new Error("Bu cihazda konum yok."));
-    navigator.geolocation.getCurrentPosition((p) => ok([p.coords.latitude, p.coords.longitude]), () => red(new Error("Konum izni gerekli: başlangıç noktası bilinmiyor.")), { enableHighAccuracy: true, timeout: 10000 });
+    navigator.geolocation.getCurrentPosition((p) => { temaKonum = [p.coords.latitude, p.coords.longitude]; dogrulukYaz(p.coords.latitude, p.coords.longitude, p.coords.accuracy); ok([p.coords.latitude, p.coords.longitude]); }, () => red(new Error("Konum izni gerekli: başlangıç noktası bilinmiyor.")), { enableHighAccuracy: true, timeout: 10000 });
   });
 }
 /** Ayarlardaki rota seçenekleri Worker parametrelerine: ücretli yol/feribot kaçınma yalnız araç modunda (yaya/bisiklette TomTom desteklemez). */
@@ -203,7 +247,7 @@ $("sesTus").onclick = () => { ayar.ses = ayar.ses === "kapali" ? "ac" : "kapali"
 function surusKur() {
   const sonra = rota.manevralar.slice(1);
   surus = new core.harita.core.PwaSurus(new Float64Array(rota.nokta.flat()), new Int32Array(sonra.map((x) => x.mesafeM)), sonra.map((x) => x.tur));
-  varildi = false; toplamM = uzunluk(rota.nokta);
+  varildi = false; varisSoylendi = false; hizRef = null; hizSon = NaN; surusT0 = Date.now(); toplamM = uzunluk(rota.nokta);
 }
 /** Sürüş başı özet: süre + varış saati (cihaz saati). Ayrıntı "Yalnız uyarılar" ise core susturur. */
 function baslangicOzeti() {
@@ -220,18 +264,71 @@ async function yenidenRota(lat, lon, tMs) {
     rotaYaz(rota.nokta); surusKur(); izleme.yenidenSayisi = (izleme.yenidenSayisi ?? 0) + 1;
   } catch (err) { durum(err.message); } finally { yenidenBekliyor = false; }
 }
-let sonKonum = null, takipZ = null;
-const kameraTakip = () => harita.easeTo({ center: [sonKonum[1], sonKonum[0]], duration: 300 });
+// --- Sürüş kamerası (MOTION.md): Başla geçişi moda göre; kilit geçiş bitene dek takibi bekletir; takip her adımda zoom+pitch+bearing+padding verir ---
+const LIN = (t) => t, INOUT = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const sureAz = (ms) => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms);
+const BASLA = { car: { zoom: 17, pitch: 58, sure: 1200 }, bicycle: { zoom: 17.5, pitch: 45, sure: 1000 }, pedestrian: { zoom: 18, pitch: 35, sure: 900 } };
+const GOLGE_MIN_HIZ = 1.5; // m/s: altında GPS yönü güvenilmez, son yön korunur
+let sonKonum = null, takipZ = null, kamKilit = false, kilitZ = null, sonYon = null, gpsYon = NaN, sonHiz = 0, sonAralik = 1000, kademe = 0, yakinSon = false;
+function kamKilitle(ms) {
+  kamKilit = true; clearTimeout(kilitZ);
+  const ac = () => { kamKilit = false; clearTimeout(kilitZ); };
+  harita.once("moveend", ac); kilitZ = setTimeout(ac, Math.max(1500, ms + 300));
+}
+// Konum işareti alt üçte birde: padding = { üst H−Pb−160, alt Pb } → işaret y = H−Pb−80 (Pb: sürüş alt çubuğu + güvenli alan, ölçülür).
+function takipPadding() {
+  const r = $("surusCubuk").getBoundingClientRect(), pb = r.height ? Math.min(innerHeight * 0.4, Math.max(0, innerHeight - r.top)) : 200;
+  return { top: Math.max(0, Math.round(innerHeight - pb - 160)), bottom: Math.round(pb), left: 0, right: 0 };
+}
+/** Gidiş yönü: GPS heading (hareketliyken) → yoksa rota yönü (ilk 30 m yedeği); durağanken son yön; 3° altı değişim yok sayılır. Asla 0'a düşmez. */
+function yonGuncelle(ilerM) {
+  const hareket = !(sonHiz < GOLGE_MIN_HIZ);
+  if (hareket || sonYon == null) {
+    const y = (Number.isFinite(gpsYon) && hareket ? gpsYon : rotaYonu(rota.nokta, ilerM) + 360) % 360;
+    if (sonYon == null || Math.abs(aciFark(sonYon, y)) >= 3) sonYon = y;
+  }
+  izleme.hedefYon = sonYon;
+}
+function takipGorunum(manM) {
+  if (aktifMod !== "car") { const g = BASLA[aktifMod] ?? BASLA.pedestrian; return { zoom: g.zoom, pitch: g.pitch, yakin: false }; }
+  kademe = zoomKademe(Number.isFinite(sonHiz) ? sonHiz * 3.6 : 0, kademe);
+  const yakin = Number.isFinite(manM) && manM <= 150; // manevraya ≤150 m: zoom +0,5, pitch 50
+  return { zoom: ZOOM_KADEME[kademe] + (yakin ? 0.5 : 0), pitch: yakin ? 50 : 58, yakin };
+}
+/** Takip: her çağrıda center+zoom+pitch+bearing+padding; süre = min(1000, fix aralığı) doğrusal; kademe/manevra değişince 1500/800 ms INOUT; ozel = Odakla (800 INOUT). */
+function kameraTakip(manM = NaN, ozel = null) {
+  const onceki = kademe, g = takipGorunum(manM), kademeDegisti = kademe !== onceki, yakinDegisti = g.yakin !== yakinSon; yakinSon = g.yakin;
+  const sure = ozel ?? (yakinDegisti ? { ms: 800, e: INOUT } : kademeDegisti ? { ms: 1500, e: INOUT } : { ms: Math.min(1000, Math.max(100, sonAralik)), e: LIN });
+  harita.easeTo({ center: [sonKonum[1], sonKonum[0]], zoom: g.zoom, pitch: g.pitch, bearing: sonYon ?? harita.getBearing(), padding: takipPadding(), duration: sureAz(sure.ms), easing: sure.e });
+}
+// Konum işareti (K): yön yokken disk, araçta 54 px ok (bisiklet %85), yürüyüşte koni. HTML marker: dik durur (viewport), yön harita döndükçe doğru kalır (rotation map'e göre).
+const PUCK_SVG = {
+  disk: '<svg width="30" height="30" viewBox="-15 -15 30 30"><circle r="11" fill="var(--p-vurgu)" stroke="var(--puck-kenar)" stroke-width="3.5"/></svg>',
+  arac: (px) => `<svg width="${Math.round((80 * px) / 54)}" height="${Math.round((80 * px) / 54)}" viewBox="-40 -40 80 80"><defs><filter id="pk-parla" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter><radialGradient id="pk-ton" cx=".38" cy=".3" r=".8" fx=".32" fy=".24"><stop offset="0" style="stop-color:var(--p-vurgu-ac)"/><stop offset=".55" style="stop-color:var(--p-vurgu)"/><stop offset="1" style="stop-color:var(--p-vurgu-koyu)"/></radialGradient></defs><circle r="30" fill="var(--p-vurgu)" opacity=".5" filter="url(#pk-parla)"/><circle r="27" fill="url(#pk-ton)" stroke="var(--puck-kenar)" stroke-width="3"/><path d="M0 -14 L12 12 L0 6 L-12 12Z" fill="var(--p-vurgu-uzeri)" stroke="var(--p-vurgu-uzeri)" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+  yaya: '<svg width="120" height="120" viewBox="-60 -60 120 120"><defs><radialGradient id="pk-koni" cx="0" cy="0" r="56" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--p-vurgu);stop-opacity:.55"/><stop offset=".7" style="stop-color:var(--p-vurgu);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--p-vurgu);stop-opacity:.06"/></radialGradient></defs><path d="M0 0 L-28 -48.5 A56 56 0 0 1 28 -48.5Z" fill="url(#pk-koni)" stroke="var(--p-vurgu)" stroke-opacity=".55" stroke-width="1.5" stroke-linejoin="round"/><circle r="11" fill="var(--p-vurgu)" stroke="var(--puck-kenar)" stroke-width="3.5"/></svg>',
+};
+let puck = null, puckTip = null, puckRot = 0;
+function puckYaz(k, rot = 0) {
+  const tip = mod === "surus" && surus ? (aktifMod === "pedestrian" ? "yaya" : "arac") : "disk", px = tip === "arac" && aktifMod === "bicycle" ? 46 : 54;
+  if (!puck) { const el = document.createElement("div"); el.className = "puck"; puck = new maplibregl.Marker({ element: el, rotationAlignment: "map", pitchAlignment: "viewport" }).setLngLat([k[1], k[0]]).addTo(harita); }
+  const anahtar = tip + px;
+  if (puckTip !== anahtar) { puck.getElement().innerHTML = typeof PUCK_SVG[tip] === "function" ? PUCK_SVG[tip](px) : PUCK_SVG[tip]; puckTip = anahtar; puckPx = tip === "arac" ? px : 0; }
+  puckRot = tip === "disk" ? 0 : rot; puck.setLngLat([k[1], k[0]]).setRotation(puckRot);
+  izleme.puckKonum = k;
+}
+let puckPx = 0;
+izleme.puck = () => ({ tip: puckTip?.replace(/\d+$/, ""), rot: puckRot, px: puckPx });
 // Kullanıcı haritayı kaydırır/yakınlaştırır/döndürürse takip kapanır, "Odakla" çıkar; programatik kamera (originalEvent yok) sayılmaz.
 // Ayarlardaki "Takibe otomatik dönüş" süresi dolunca takip kendiliğinden açılır (0 = kapalı).
 function takipDegistir(acik) {
   izleme.takip = acik; $("odakla").hidden = acik || !surus;
   clearTimeout(takipZ);
-  if (!acik && ayar.takipS > 0) takipZ = setTimeout(() => { if (surus && !izleme.takip) { takipDegistir(true); if (sonKonum) kameraTakip(); } }, ayar.takipS * 1000);
+  if (!acik && ayar.takipS > 0) takipZ = setTimeout(() => { if (surus && !izleme.takip) { odakla(); } }, ayar.takipS * 1000);
 }
 ["dragstart", "zoomstart", "rotatestart", "pitchstart"].forEach((o) => harita.on(o, (ev) => { if (surus && kullaniciJesti(ev)) takipDegistir(false); }));
-$("odakla").onclick = () => { takipDegistir(true); if (sonKonum) kameraTakip(); };
-$("genel").onclick = () => { takipDegistir(false); sigdir(); };
+function odakla() { takipDegistir(true); if (sonKonum) { kamKilitle(800); kameraTakip(NaN, { ms: 800, e: INOUT }); } }
+$("odakla").onclick = odakla;
+$("genel").onclick = () => { takipDegistir(false); sigdir(800); };
 const MAN_OK = {
   sag: '<path d="M7 21v-8a4 4 0 0 1 4-4h9"/><path d="m15.5 4.5 4.5 4.5-4.5 4.5"/>', sol: '<path d="M17 21v-8a4 4 0 0 0-4-4H4"/><path d="M8.5 4.5 4 9l4.5 4.5"/>',
   duz: '<path d="M12 21V4"/><path d="M6 10l6-6 6 6"/>', varis: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
@@ -252,12 +349,14 @@ function goster(a) {
   const kalan = Number.isFinite(a.manevraKalanM) ? Math.trunc(a.manevraKalanM) : man?.mesafeM ?? 0;
   if (man) {
     $("manevra").hidden = false; $("manevraOk").innerHTML = `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${MAN_OK[man.tur] || MAN_OK.duz}</svg>`;
-    $("manevraMesafe").textContent = kmYazi(kalan); $("manevraMetin").textContent = man.sokak; seritYaz(man);
+    $("manevraMesafe").textContent = kmYazi(kalan); $("manevraMetin").textContent = manevraMetni(man); seritYaz(man);
   }
+  if (!sinirKum) sinirKum = kumulatif(rota.nokta, mesafe);
+  rozetYaz(gecerliSinir(rota.sinirlar, noktaIndeksi(sinirKum, a.ilerlemeM)), izleme.hizKmh ?? NaN);
   const k = rotadaKes(rota.nokta, a.ilerlemeM); // geçilmiş rota kırpılır (Android G-logo-sapak)
   rotaYaz(k.kalan);
-  harita.getSource("arac")?.setData(nokta(k.nokta));
-  sonKonum = k.nokta; if (izleme.takip) kameraTakip();
+  sonKonum = k.nokta; yonGuncelle(a.ilerlemeM); puckYaz(k.nokta, sonYon);
+  if (izleme.takip && !kamKilit) kameraTakip(a.manevraKalanM); // kilitliyken yalnız işaret güncellenir
   // Kalan süre/varış: kalan mesafenin toplama oranıyla rota süresinden türetilir (ayrı süre kaynağı yok).
   const oran = toplamM > 0 ? Math.min(1, Math.max(0, a.kalanRotaM / toplamM)) : 1, kalanS = rota.sureS * oran;
   $("kSure").textContent = sureYazi(kalanS); $("kKm").textContent = kmYazi(a.kalanRotaM); $("kVaris").textContent = `Varış ${saatYazi(Date.now() + kalanS * 1000)}`;
@@ -265,16 +364,37 @@ function goster(a) {
   $("ilerI").style.width = `${yuzde}%`; $("ilerOk").style.left = `${yuzde}%`; $("ilerleme").setAttribute("aria-valuenow", String(Math.round(yuzde)));
   durum(a.sapti ? (GERCEK ? "Rotadan çıktınız. Rota yeniden hesaplanıyor…" : "Rotadan çıktınız. Canlı rota yok (örnek veri).") : a.zayif ? "Konum zayıf" : "", !!a.sapti);
 }
+let sinirKum = null, sonUyariMs = null; // rota nokta mesafeleri (sınır indeksi için), son sesli uyarı zamanı
 function hizYaz(hiz) { // km/sa: yalnız gerçek konum kaynağından; benzetimde ya da hız yoksa "–" (sahte değer yok)
-  $("hizDeger").textContent = izleme.kaynak === "konum" && Number.isFinite(hiz) && hiz >= 0 ? String(Math.round(hiz * 3.6)) : "–";
+  izleme.hizKmh = izleme.kaynak === "konum" && Number.isFinite(hiz) && hiz >= 0 ? Math.round(hiz * 3.6) : NaN;
+  rozetYaz(izleme.sinir ?? null, izleme.hizKmh);
 }
-function ornek(lat, lon, dog, hiz, tMs) {
+/** Rozet: sınır varsa halka + sayı, yoksa "–"; aşımda uyarı rengi (+ şalter açıksa 30 sn'de bir sesli uyarı). */
+function rozetYaz(sinir, hizKmh, tMs = performance.now()) {
+  izleme.sinir = sinir; const r = $("hiz"), asim = asimMi(hizKmh, sinir);
+  $("hizDeger").textContent = Number.isFinite(hizKmh) ? String(hizKmh) : "–";
+  $("hizSinir").textContent = sinir ?? ""; $("hizSinir").hidden = sinir == null; r.classList.toggle("sinirli", sinir != null); r.classList.toggle("asim", asim);
+  r.setAttribute("aria-label", `Hız ${Number.isFinite(hizKmh) ? hizKmh + " km/sa" : "bilinmiyor"}, sınır ${sinir ?? "bilinmiyor"}${asim ? ", sınır aşıldı" : ""}`);
+  if (asim && ayar.sinirUyari && uyariZamani(sonUyariMs, tMs)) { sonUyariMs = tMs; izleme.sinirUyarilari = (izleme.sinirUyarilari ?? 0) + 1; ses.konus("Hız sınırını aştınız", false); }
+}
+izleme.rozet = rozetYaz; izleme.halka = () => harita.getPaintProperty("dogruluk", "circle-radius"); // test: sürüş dışı hız göstermek için (gerçek konum hızı Playwright'ta verilemez)
+let sonOrnekT = null, varisSoylendi = false, surusT0 = 0, hizRef = null, hizSon = NaN;
+/** coords.speed yoksa ardışık konumlardan hız (≥2 sn aralıkta güncellenir; arada son değer). */
+function hizBul(p, t) {
+  if (Number.isFinite(p.coords.speed)) return p.coords.speed;
+  const s = { lat: p.coords.latitude, lon: p.coords.longitude, t, dog: p.coords.accuracy ?? 0 }, v = konumdanHiz(hizRef, s, mesafe);
+  if (!hizRef || t - hizRef.t >= 2000) { if (Number.isFinite(v)) hizSon = v; hizRef = s; }
+  return hizSon;
+}
+function ornek(lat, lon, dog, hiz, tMs, yonG = NaN) {
   if (!surus || varildi || yenidenBekliyor) return;
+  sonHiz = hiz; gpsYon = yonG; if (sonOrnekT != null) sonAralik = tMs - sonOrnekT; sonOrnekT = tMs;
   const a = surus.ornekle(lat, lon, dog, hiz, tMs);
   hizYaz(hiz);
   if (a.sapti && GERCEK && hedef && tMs - sonYenidenMs > 15000) { goster(a); yenidenRota(lat, lon, tMs); return; }
   goster(a);
-  if (a.vardi) { varildi = true; const v = ses.varis(tMs); if (v) izleme.anonslar.push(v); bitir(); return; }
+  if (!varisSoylendi && a.kalanRotaM <= 30) { varisSoylendi = true; const v = "Hedefe ulaştınız"; ses.konus(v, true); izleme.anonslar.push(v); }
+  if (a.vardi) { varildi = true; if (!varisSoylendi) { varisSoylendi = true; ses.konus("Hedefe ulaştınız", true); izleme.anonslar.push("Hedefe ulaştınız"); } bitir(); return; }
   const m = rota.manevralar;
   const man = m[1 + (a.anonsIdx >= 0 ? a.anonsIdx : a.manevraIdx)];
   const m2 = a.ardindanIdx >= 0 ? m[1 + a.ardindanIdx] : null, m3 = a.ardindan2Idx >= 0 ? m[1 + a.ardindan2Idx] : null;
@@ -285,9 +405,18 @@ function bitir() {
   clearInterval(zamanlayici); if (izId != null) navigator.geolocation.clearWatch(izId);
   ist = istatistikEkle(ist, toplamM / 1000, new Date()); yaz(ls, "sapak.ist", ist);
   ekranKilit(false); clearTimeout(takipZ);
-  $("varisYazi").textContent = `Vardınız${hedef ? ` · ${hedef.ad}` : ""}`; $("varis").hidden = false; surusUstuGizle();
-  setTimeout(() => { $("varis").hidden = true; mod = "rotalar"; surus = null; harita.easeTo({ pitch: 0, duration: 400 }); rotaSec(rota); sigdir(); ekranGoster(); }, 5000);
+  $("varisAd").textContent = hedef?.ad ?? rota.manevralar.at(-1)?.sokak ?? ""; $("varisOzet").textContent = `Varış ${saatYazi(Date.now())} · ${sureYazi((Date.now() - surusT0) / 1000)} · ${kmYazi(toplamM)}`;
+  $("varis").hidden = false; surusUstuGizle();
+  // Konum işareti kartın arkasında kalmasın: kart yüksekliği kadar alt pay.
+  if (sonKonum) harita.easeTo({ center: [sonKonum[1], sonKonum[0]], padding: { top: 0, bottom: $("varis").offsetHeight + 24, left: 0, right: 0 }, duration: sureAz(500) });
 }
+// Bitir: kendiliğinden kapanma yok. Genel görünüm (pitch 0), rota temizlenir, açılış moduna dönülür (Başla yeniden görünmez).
+$("varisBitir").onclick = () => {
+  $("varis").hidden = true; surus = null; mod = "acilis"; rota = null; liste = []; hedef = null; rotaYaz(null); altYaz(); $("ara").value = "";
+  harita.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+  if (sonKonum) { puckYaz(sonKonum); harita.easeTo({ center: [sonKonum[1], sonKonum[0]], zoom: 15, pitch: 0, bearing: 0, duration: sureAz(600) }); } else harita.easeTo({ pitch: 0, bearing: 0, duration: sureAz(600) });
+  ekranGoster();
+};
 function surusUstuGizle() { $("surusCubuk").hidden = true; $("hiz").hidden = true; $("odakla").hidden = true; $("yigin").hidden = true; }
 let zamanlayici = null, izId = null, sonOrnekMs = 0;
 function benzetim() {
@@ -312,13 +441,16 @@ $("basla").onclick = () => {
   ses.kilitAc(); // iOS: konuşma yalnız dokunuştan sonra açılır
   surusKur(); baslangicOzeti();
   mod = "surus"; sayfa = null; $("varis").hidden = true; ekranGoster();
-  $("manevra").hidden = true; $("serit").hidden = true; $("ilerI").style.width = "0"; $("ilerOk").style.left = "0"; $("hizDeger").textContent = "–";
-  harita.easeTo({ zoom: Math.max(harita.getZoom(), 16), pitch: 50, duration: 600 });
+  $("manevra").hidden = true; $("serit").hidden = true; $("ilerI").style.width = "0"; $("ilerOk").style.left = "0"; sinirKum = null; sonUyariMs = null; rozetYaz(null, NaN);
+  sonKonum = null; sonYon = rotaYonu(rota.nokta, 0); izleme.hedefYon = sonYon; sonHiz = 0; sonOrnekT = null; kademe = 0; yakinSon = false; altOpaklik(0);
+  puckYaz(rota.nokta[0], sonYon);
+  { const b = BASLA[aktifMod] ?? BASLA.car; kamKilitle(b.sure); // geçiş bitmeden takip araya girmez
+    harita.easeTo({ center: [rota.nokta[0][1], rota.nokta[0][0]], zoom: b.zoom, pitch: b.pitch, bearing: sonYon, padding: takipPadding(), duration: sureAz(b.sure), easing: INOUT }); }
   takipDegistir(true); ekranKilit(true);
   if (param.has("benzetim") || !("geolocation" in navigator)) { benzetim(); return; }
   izleme.kaynak = "konum";
   izId = navigator.geolocation.watchPosition(
-    (p) => { sonOrnekMs = performance.now(); ornek(p.coords.latitude, p.coords.longitude, p.coords.accuracy ?? 0, p.coords.speed ?? NaN, sonOrnekMs); },
+    (p) => { sonOrnekMs = performance.now(); temaKonum = [p.coords.latitude, p.coords.longitude]; dogrulukYaz(p.coords.latitude, p.coords.longitude, p.coords.accuracy); ornek(p.coords.latitude, p.coords.longitude, p.coords.accuracy ?? 0, hizBul(p, sonOrnekMs), sonOrnekMs, p.coords.heading ?? NaN); },
     () => { navigator.geolocation.clearWatch(izId); izId = null; durum("Konum yok: örnek iz benzetimi."); benzetim(); },
     { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
   // GPS boşluğu (tünel): her saniye yalnız gösterim için tahmin (anons üretmez).
@@ -333,7 +465,7 @@ $("basla").onclick = () => {
 $("pusula").onclick = () => harita.easeTo({ bearing: 0, pitch: 0, duration: 300 });
 $("yakinlas").onclick = () => harita.zoomIn(); $("uzaklas").onclick = () => harita.zoomOut();
 $("konumum").onclick = async () => {
-  try { const k = await konumAl(); harita.getSource("arac")?.setData(nokta(k)); harita.flyTo({ center: [k[1], k[0]], zoom: Math.max(harita.getZoom(), 15), duration: 600 }); } catch (err) { durum(err.message); }
+  try { const k = await konumAl(); puckYaz(k); harita.flyTo({ center: [k[1], k[0]], zoom: Math.max(harita.getZoom(), 15), duration: 600 }); } catch (err) { durum(err.message); }
 };
 
 // --- Çipler: Ev / İş / Geçmiş ---
@@ -348,8 +480,21 @@ function sekmeCiz() {
   $("sekme").innerHTML = SEKMELER.map(([k, a]) => `<button class="sk-b" data-sekme="${k}"${k === akt ? ' aria-current="page"' : ""}><span class="sk-k"><svg viewBox="0 0 24 24" aria-hidden="true">${sekmeSimge(k)}</svg></span><span class="sk-e">${a}</span></button>`).join("");
 }
 function sekmeAc(k) { sayfa = k === "harita" ? null : k; if (k !== "ayarlar") ayarAlt = null; yerMenu = -1; if (mod !== "acilis") { mod = "acilis"; } ekranGoster(); sayfaCiz(); if (k === "ayarlar" || k === "profil") bilgiYukle(); }
+// Tek kaynak yenilikler.json (kur.mjs dist'e kopyalar, SW kabuğunda): sürüm = ilk girdi; güncellemeden sonraki ilk açılışta o sürümün maddeleri bir kez.
+async function yenilikYukle() {
+  try { bilgi.yenilikler = await (await fetch("yenilikler.json")).json(); bilgi.surum = bilgi.yenilikler[0]?.surum ?? null; } catch { /* önbellekte de yok: sürüm satırı "–" */ }
+}
+function yenilikKontrol() {
+  const y = bilgi.yenilikler[0]; if (!y || mod === "surus") return;
+  const g = ls.getItem("sapak.gorulenSurum");
+  if (g && yenilikGoster(g, y.surum)) { $("yenilikBas").textContent = `Yenilikler · ${y.surum}`; $("yenilik").querySelector("ul").innerHTML = y.maddeler.map((m) => `<li>${e(m)}</li>`).join(""); $("yenilik").hidden = false; }
+  if (!g || yenilikGoster(g, y.surum)) ls.setItem("sapak.gorulenSurum", y.surum); // gösterildi (ya da ilk kurulum): bir daha çıkmaz
+}
+// Hap yalnız boş harita ekranında (açılış, sayfa yok, arama sonucu yok): üst-orta yerde arama sonucu/durum çıkar, hap örtmesin. Diğer yerlerde Ayarlar › Hakkında satırı.
+const hapGuncelle = () => { $("guncHap").hidden = !(bekleyenSw && mod === "acilis" && !sayfa && !$("sonuc").childElementCount); if (sayfa === "ayarlar") sayfaCiz(); };
+const guncelleYukle = () => { onayli = true; bekleyenSw?.postMessage("skipWaiting"); };
 async function bilgiYukle() {
-  try { const k = (await caches.keys()).find((x) => x.startsWith("sapak-")); bilgi.surum = k ? k.slice(6) : null; } catch { bilgi.surum = null; }
+  await yenilikYukle();
   try { const s = await navigator.storage?.estimate?.(); bilgi.onbellekMB = s?.usage != null ? Math.round(s.usage / 1048576) : null; } catch { bilgi.onbellekMB = null; }
   sayfaCiz();
 }
@@ -358,10 +503,11 @@ function sayfaCiz() {
   const kutu = $(`sayfa-${sayfa}`).firstElementChild, y = kutu.scrollTop;
   kutu.innerHTML = sayfa === "yerler" ? yerlerHtml(yerler, new Date(), yerMenu)
     : sayfa === "profil" ? profilHtml(profil, ist, yerler, ayAnahtari(new Date()))
-    : ayarlarHtml(ayar, ayarAlt, { ...bilgi, wakeLock: "wakeLock" in navigator, sonSayisi: yerler.son.length });
+    : ayarlarHtml(ayar, ayarAlt, { ...bilgi, guncellemeHazir: !!bekleyenSw, wakeLock: "wakeLock" in navigator, sonSayisi: yerler.son.length });
   kutu.scrollTop = y;
 }
 function ekranGoster() {
+  hapGuncelle();
   const s = !!sayfa && mod === "acilis", ac = mod === "acilis" && !s, ro = mod === "rotalar", su = mod === "surus";
   ["yerler", "profil", "ayarlar"].forEach((k) => { $(`sayfa-${k}`).hidden = sayfa !== k || !s; });
   $("arama").hidden = !ac; $("cipler").hidden = !ac; $("sonuc").hidden = !ac;
@@ -390,6 +536,7 @@ function ayarUygula(k) {
   if (k === "ses" || k === "erken") { ses.ayrintiDegistir(ayrintiDuzeyi(ayar)); ses.acik = ayar.ses !== "kapali"; if (!ses.acik) ses.ss?.cancel(); sesTusYaz(); }
   if (k === "duzey") ses.duzey = ayar.duzey / 100;
   if (k === "hiz") ses.hiz = ayar.hiz;
+  if (k === "sinirUyari") sonUyariMs = null;
   if (k === "hizGoster") $("hiz").hidden = !(mod === "surus" && ayar.hizGoster);
   if (k === "ekranAcik" && mod === "surus") ekranKilit(true);
   if (k === "mod" && mod !== "rotalar") aktifMod = ayar.mod;
@@ -410,6 +557,7 @@ document.addEventListener("click", async (ev) => {
   const t = ev.target, c = (s) => t.closest(s);
   let h;
   if ((h = c(".sk-b[data-sekme]"))) return sekmeAc(h.dataset.sekme);
+  if (c("[data-yenilik-tamam]")) { $("yenilik").hidden = true; return; }
   if (!sayfa) return;
   if ((h = c("[data-sekme]"))) return sekmeAc(h.dataset.sekme);
   if ((h = c(".salter[data-k]:not(:disabled)"))) { ayar[h.dataset.k] = !ayar[h.dataset.k]; return ayarUygula(h.dataset.k); }
@@ -429,6 +577,7 @@ document.addEventListener("click", async (ev) => {
 async function islem(ad) {
   if (ad === "sil" && confirm("Son gidilenler silinsin mi? Geri alınamaz.")) { yerler.son = []; yaz(ls, "sapak.son", []); }
   else if (ad === "onbellek" && confirm("Önbellek temizlensin mi? Uygulama yeniden yüklenir.")) { try { await Promise.all((await caches.keys()).filter((k) => k.startsWith("sapak-")).map((k) => caches.delete(k))); } catch { /* önbellek yok */ } location.reload(); return; }
+  else if (ad === "yukle") guncelleYukle();
   else if (ad === "guncelle") {
     bilgi.guncelleme = "Denetleniyor…"; sayfaCiz();
     try { const k = await navigator.serviceWorker?.getRegistration(); if (!k) bilgi.guncelleme = "Çevrimdışı kabuk kayıtlı değil"; else { await k.update(); bilgi.guncelleme = "Denetlendi · yeni sürüm varsa yüklenir"; } } catch { bilgi.guncelleme = "Bağlantı yok · yeniden dene"; }
@@ -438,23 +587,31 @@ async function islem(ad) {
 }
 
 $("ara").disabled = !GERCEK; if (!GERCEK) $("ara").placeholder = "Örnek mod · arama kapalı";
-sistemKoyu.addEventListener("change", temaUygula);
+setInterval(temaUygula, 60000); // gün doğumu/batımı: dakikada bir yeniden hesapla
 temaUygula();
 if (GERCEK) { mod = "acilis"; $("basla").disabled = true; } else { mod = "rotalar"; liste = ORNEK_ROTALAR; $("hedefAd").textContent = "Karaköy (örnek)"; balonlariYenile(); rotaPaneliYaz(); }
 // Açılış: izin önceden verildiyse (soru çıkarmadan) konuma 3B sokak görünümüyle gel; izin yoksa sabit merkezde kal, "konumum" düğmesi sorar.
-if (GERCEK) (navigator.permissions?.query({ name: "geolocation" }) ?? Promise.reject()).then((d) => d.state === "granted" && konumAl()).then((k) => { if (k && mod === "acilis") { harita.getSource("arac")?.setData(nokta(k)); harita.jumpTo({ center: [k[1], k[0]], zoom: 16, pitch: 45 }); } }).catch(() => {});
+if (GERCEK) (navigator.permissions?.query({ name: "geolocation" }) ?? Promise.reject()).then((d) => d.state === "granted" && konumAl()).then((k) => { if (k && mod === "acilis") { puckYaz(k); harita.jumpTo({ center: [k[1], k[0]], zoom: 16, pitch: 45 }); } }).catch(() => {});
 ekranGoster();
 // test/kıyas bağlantıları (yalnız bu sayfa): ?sekme=yerler|profil|ayarlar[-alt], ?baslat=1 (sürüşü başlat)
 if (param.get("sekme")) { const [k, alt] = param.get("sekme").split("-"); ayarAlt = alt || null; sekmeAc(k); }
 if (param.has("baslat") && !$("basla").disabled) $("basla").click();
 
-// --- Service worker: çevrimdışı kabuk; yeni sürüm devralınca sayfa bir kez yenilenir ---
+yenilikYukle().then(yenilikKontrol);
+// --- Service worker: çevrimdışı kabuk. Yeni sürüm kendiliğinden devralmaz: "waiting" olunca (ilk kurulum hariç) "Güncelle" hapı çıkar,
+// dokununca SW'ye skipWaiting gider, controllerchange'te sayfa bir kez yenilenir. Denetim: açılış, görünür olunca, saatte bir. ---
 if ("serviceWorker" in navigator) {
-  const ilkKontrol = !!navigator.serviceWorker.controller;
+  let yenilendi = false;
   navigator.serviceWorker.register("sw.js").then((k) => {
     izleme.swKayitli = true;
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") k.update(); });
+    const bekliyor = (w) => { if (w && navigator.serviceWorker.controller) { bekleyenSw = w; hapGuncelle(); } }; // denetleyici yoksa ilk kurulum: hap yok
+    bekliyor(k.waiting);
+    // İlk kurulum (updatefound anında etkin worker yok) güncelleme değildir: clients.claim ile "installed" olayı yarışıp hapı çıkarıyordu.
+    k.addEventListener("updatefound", () => { const w = k.installing, ilk = !k.active; w?.addEventListener("statechange", () => { if (w.state === "installed" && !ilk) bekliyor(w); }); });
+    const denetle = () => k.update().catch(() => {});
+    denetle(); setInterval(denetle, 3600000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") denetle(); });
   }).catch(() => { /* hata.js unhandledrejection değil: kayıt başarısızsa çevrimdışı kabuk yok, uygulama çalışır */ });
-  let yenilendi = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (ilkKontrol && !yenilendi && !surus) { yenilendi = true; location.reload(); } });
+  $("guncHap").onclick = guncelleYukle;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (onayli && !yenilendi) { yenilendi = true; location.reload(); } });
 }

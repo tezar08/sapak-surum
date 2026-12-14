@@ -7,3 +7,49 @@ export const cizgiVeri = (nokta) => nokta && nokta.length >= 2
 export const kullaniciJesti = (e) => !!(e && e.originalEvent);
 /** Birden çok rota çizgisi (gri alternatifler). Boş/kısa listeler atlanır. */
 export const cokCizgiVeri = (listeler) => ({ type: "FeatureCollection", features: listeler.filter((n) => n && n.length >= 2).map((n) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: n.map(([la, lo]) => [lo, la]) } })) });
+
+// --- Hız sınırı (TomTom SPEED_LIMIT bölümleri, rota nokta indeksine göre) ---
+export const SINIR_UYARI_MS = 30000; // sesli uyarı en çok 30 sn'de bir
+/** Rotanın nokta dizisine göre kümülatif mesafe (m): kum[i] = i. noktaya kadar. */
+export const kumulatif = (nokta, mesafe) => { const k = [0]; for (let i = 1; i < nokta.length; i++) k.push(k[i - 1] + mesafe(nokta[i - 1], nokta[i])); return k; };
+/** Rota başından m metredeki son geçilmiş nokta indeksi. */
+export const noktaIndeksi = (kum, m) => { let i = 0; while (i + 1 < kum.length && kum[i + 1] <= m) i++; return i; };
+/** idx noktasındaki sınır (km/sa) ya da veri yoksa null. sinirlar: [{bas, son, kmh}] */
+export const gecerliSinir = (sinirlar, idx) => (sinirlar ?? []).find((b) => idx >= b.bas && idx <= b.son)?.kmh ?? null;
+export const asimMi = (hizKmh, sinir) => Number.isFinite(hizKmh) && sinir != null && hizKmh > sinir;
+export const uyariZamani = (sonMs, simdiMs) => sonMs == null || simdiMs - sonMs >= SINIR_UYARI_MS;
+
+// --- Konum doğruluk halkası: metre → zoom 0'daki piksel yarıçapı (512 px karo); harita her zoomda 2^z ile katlar ---
+export const ZAYIF_KONUM_M = 50;
+export const metrePiksel0 = (m, lat) => m / (78271.517 * Math.cos((lat * Math.PI) / 180));
+
+// --- Gün doğumu/batımı (NOAA basit formül, kütüphanesiz). Kutup gecesi/gündüzü: dogus=batis=null, gece bayrağı ---
+const RAD = Math.PI / 180;
+export function gunesSaatleri(tarih, lat, lon) {
+  const gun0 = Math.floor((tarih.getTime() + lon * 240000) / 86400000) * 86400000; // enlemdeki yerel güneş günü, UTC gece yarısı
+  const d = new Date(gun0), n = Math.round((gun0 - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000) + 1;
+  const g = ((2 * Math.PI) / 365) * (n - 1 + (12 - 12) / 24);
+  const denk = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const c = Math.cos(90.833 * RAD) / (Math.cos(lat * RAD) * Math.cos(dec)) - Math.tan(lat * RAD) * Math.tan(dec);
+  if (c > 1) return { dogus: null, batis: null, hepGece: true };
+  if (c < -1) return { dogus: null, batis: null, hepGece: false };
+  const ha = Math.acos(c) / RAD;
+  return { dogus: new Date(gun0 + (720 - 4 * (lon + ha) - denk) * 60000), batis: new Date(gun0 + (720 - 4 * (lon - ha) - denk) * 60000) };
+}
+export function geceMi(tarih, lat, lon) {
+  const s = gunesSaatleri(tarih, lat, lon);
+  return s.dogus ? tarih < s.dogus || tarih >= s.batis : s.hepGece;
+}
+
+// --- Manevra kartı metni: sokak adı yoksa otoyol çıkışı levhası / çıkış no, varışta "Hedef" (anonsla aynı veri) ---
+export const manevraMetni = (m) => m?.tur === "varis" ? "Hedef" : m?.sokak || (m?.levha ? `${m.cikisNo ? `Çıkış ${m.cikisNo} · ` : ""}${m.levha} yönüne` : m?.cikisNo ? `Çıkış ${m.cikisNo}` : "");
+
+// --- Hız: coords.speed yoksa ardışık iki konumdan (m/s). ≥2 sn aralık; hareket konum doğruluğunun yarısını aşmıyorsa duruyor (0); 70 m/s üstü gürültü (NaN). ---
+export const MIN_HIZ_ARALIK_MS = 2000;
+export function konumdanHiz(once, simdi, mesafeFn) {
+  if (!once || simdi.t - once.t < MIN_HIZ_ARALIK_MS) return NaN;
+  const d = mesafeFn([once.lat, once.lon], [simdi.lat, simdi.lon]), v = d / ((simdi.t - once.t) / 1000);
+  if (d <= Math.max(3, (simdi.dog ?? 0) / 2)) return 0;
+  return v > 70 ? NaN : v;
+}

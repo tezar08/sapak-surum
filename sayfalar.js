@@ -88,13 +88,13 @@ export function ayarGruplari(a, b) {
         + satir({ bas: "Müziği kıs", alt: "Tarayıcı müzik sesini denetleyemez", son: salter("muzik", false, 1, "Müziği kıs"), dd: 1 })
         + satir({ bas: "Erken anons", alt: "Daha ayrıntılı anons", son: salter("erken", a.erken, sk, "Erken anons"), dd: sk })) },
     harita: { ad: "Harita", g: "harita", oz: `${TEMA_AD[a.tema]} tema · 3B bina ${a.bina3b ? "açık" : "kapalı"}`, ac: "Haritanın görünüşü ve yönü.", sayi: 5,
-      ic: () => grup("Görünüm", blok("Tema", seg("tema", ["Otomatik", "Açık", "Koyu"], TEMALAR.indexOf(a.tema), "Tema")) + satir({ bas: "3B bina", son: salter("bina3b", a.bina3b, 0, "3B bina") })
+      ic: () => grup("Görünüm", blok("Tema", seg("tema", [["Otomatik (gün doğumu/batımı)", "Otomatik"], "Açık", "Koyu"], TEMALAR.indexOf(a.tema), "Tema")) + satir({ bas: "3B bina", son: salter("bina3b", a.bina3b, 0, "3B bina") })
         + blok("Yön", seg("yon", [["Yön yukarı", "Yön"], ["Kuzey yukarı", "Kuzey"]], 1, "Yön", 1), "Kuzey yukarı")
         + satir({ bas: "Büyük yazı", alt: "Bu sürümde harita yazısı ölçeği yok", son: salter("buyuk", false, 1, "Büyük yazı"), dd: 1 })
         + satir({ bas: "Trafik katmanı", alt: "Trafik katmanı verisi bu sürümde yok", son: salter("trafik", false, 1, "Trafik katmanı"), dd: 1 })) },
     surus: { ad: "Sürüş", g: "arac", oz: `Hız göstergesi ${a.hizGoster ? "açık" : "kapalı"} · takip ${a.takipS ? a.takipS + " sn" : "kapalı"}`, ac: "Sürüş ekranında ne görüneceği.", sayi: 4,
       ic: () => grup("Sürüş ekranı", satir({ bas: "Hız göstergesi", son: salter("hizGoster", a.hizGoster, 0, "Hız göstergesi") })
-        + satir({ bas: "Hız sınırı uyarısı", alt: "Hız sınırı verisi bu sürümde yok", son: salter("sinir", false, 1, "Hız sınırı uyarısı"), dd: 1 })
+        + satir({ bas: "Hız sınırı uyarısı", alt: "Sınır aşılınca sesli uyarı (30 sn'de bir)", son: salter("sinirUyari", a.sinirUyari, 0, "Hız sınırı uyarısı") })
         + blok("Takibe otomatik dönüş", seg("takipS", ["5 sn", "10 sn", "Kapalı"], [5, 10, 0].indexOf(a.takipS), "Takibe dönüş"))
         + satir({ bas: "Ekranı açık tut", alt: b.wakeLock ? undefined : "Bu tarayıcı ekranı açık tutmayı desteklemiyor", son: salter("ekranAcik", a.ekranAcik && b.wakeLock, !b.wakeLock, "Ekranı açık tut"), dd: !b.wakeLock })) },
     gizlilik: { ad: "Gizlilik ve veri", g: "kilit", oz: b.onbellekMB == null ? "Her şey bu telefonda" : `Önbellek ${b.onbellekMB} MB`, ac: "Her şey bu telefonda; hesap yok.", sayi: 3,
@@ -102,15 +102,21 @@ export function ayarGruplari(a, b) {
         + grup("Veri", satir({ bas: "Son gidilenleri sil", alt: "Geri alınamaz, önce sorulur", g: "cop", buton: 1, da: 'data-islem="sil"' })
           + satir({ bas: "Hata raporu gönder", alt: "Gönderim hizmeti henüz yok; hata kaydı yalnız bu telefonda", son: salter("rapor", false, 1, "Hata raporu"), dd: 1 })
           + satir({ bas: "Önbelleği temizle", g: "yenile", buton: 1, son: b.onbellekMB == null ? "" : `<span class="sayi">${b.onbellekMB} MB</span>`, da: 'data-islem="onbellek"' })) },
-    hakkinda: { ad: "Hakkında", g: "bilgi", oz: b.surum ? `Sürüm ${b.surum}` : "Sapak", ac: "", sayi: 3,
+    hakkinda: { ad: "Hakkında", g: "bilgi", oz: b.surum ? `Sürüm ${b.surum}` : "Sapak", ac: "", sayi: 4,
       ic: () => kart(`<div class="kimlik"><span class="avatar">${g("git")}</span><div class="metin"><span class="bas" style="font-weight:700">Sapak</span><span class="alt">Zor sokaklardan kaçınan ücretsiz navigasyon</span></div></div>`)
-        + grup("Uygulama", satir({ bas: "Sürüm", son: `<span class="sayi">${e(b.surum || "–")}</span>` })
+        + grup("Uygulama", (b.guncellemeHazir ? satir({ bas: "Güncelleme hazır", alt: "Yeni sürüm indi · dokununca yüklenir", g: "yenile", buton: 1, son: ok, da: 'data-islem="yukle"' }) : "")
+          + satir({ bas: "Sürüm", son: `<span class="sayi">${e(b.surum || "–")}</span>` })
           + satir({ bas: "Güncelleme denetle", alt: b.guncelleme ? e(b.guncelleme) : undefined, g: "yenile", buton: 1, son: ok, da: 'data-islem="guncelle"' })
+          + satir({ bas: "Yenilikler", alt: `${(b.yenilikler ?? []).length} sürüm`, g: "yenile", buton: 1, son: ok, da: 'data-git="yenilikler"' })
           + satir({ bas: "Lisanslar ve atıflar", alt: "OpenStreetMap · OpenFreeMap · MapLibre · TomTom · Inter", g: "bilgi", buton: 1, son: ok, da: 'data-islem="lisans"' })
           + (b.lisansAcik ? satir({ bas: "© OpenStreetMap katkıcıları (ODbL)", alt: "Harita verisi: OpenFreeMap · Rota ve arama: © TomTom · Harita çizimi: MapLibre GL JS (BSD-3) · Yazı tipi: Inter (SIL OFL 1.1)" }) : "")) },
   };
 }
+/** Tüm geçmiş (yenilikler.json, en yeni üstte). Geri: Hakkında'ya. */
+export const yenilikSayfasi = (liste) => ust("Yenilikler", 1).replace("data-geri", 'data-git="hakkinda"')
+  + liste.map((y) => grup(`Sürüm ${e(y.surum)} · <span class="sayi">${e(y.tarih)}</span>`, y.maddeler.map((m) => satir({ bas: e(m) })).join(""))).join("");
 export function ayarlarHtml(a, alt, b) {
+  if (alt === "yenilikler") return yenilikSayfasi(b.yenilikler ?? []);
   const gr = ayarGruplari(a, b);
   if (alt && gr[alt]) { const x = gr[alt]; return ust(x.ad, 1) + (x.ac ? `<p class="alt-bas">${x.ac}</p>` : "") + x.ic(); }
   const toplam = Object.values(gr).reduce((s, x) => s + x.sayi, 0);

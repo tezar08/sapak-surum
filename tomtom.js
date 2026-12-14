@@ -22,8 +22,9 @@ export function rotalariCoz(j) {
         seritler: serit ?? [], otoyol: !!bolumBul(bolumler, "MOTORWAY", pi),
       };
     });
+    const sinirlar = bolumler.filter((b) => b.sectionType === "SPEED_LIMIT" && Number.isFinite(b.maxSpeedLimitInKmh)).map((b) => ({ bas: b.startPointIndex ?? 0, son: b.endPointIndex ?? -1, kmh: b.maxSpeedLimitInKmh }));
     const s = r.summary ?? {};
-    return { ad: i === 0 ? "Önerilen" : `Alternatif ${i}`, nokta, mesafeM: sayi(s.lengthInMeters), sureS: sayi(s.travelTimeInSeconds), gecikmeS: sayi(s.trafficDelayInSeconds), manevralar };
+    return { ad: i === 0 ? "Önerilen" : `Alternatif ${i}`, nokta, mesafeM: sayi(s.lengthInMeters), sureS: sayi(s.travelTimeInSeconds), gecikmeS: sayi(s.trafficDelayInSeconds), manevralar, sinirlar };
   }).filter((r) => r.nokta.length >= 2 && r.manevralar.length >= 2);
   if (!liste.length) throw new Error("Bu iki nokta arasında rota bulunamadı.");
   return liste;
