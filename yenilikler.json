@@ -1,5 +1,16 @@
 [
   {
+    "surum": "1.0.6",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "Ev, İş ve son gittiğin yer tek satırda, başparmağının altında",
+      "Konum düğmesi çiplerle aynı hizada; sürüşte pusula ve ses sağ altta",
+      "Yakınlaştırma düğmeleri kalktı: iki parmakla yakınlaştırabilirsin",
+      "Rota alınamazsa haritada yanlış çizgi çıkmaz",
+      "Alt menü biraz inceldi; başlayamayan Başla düğmesi koyuda daha net"
+    ]
+  },
+  {
     "surum": "1.0.5",
     "tarih": "2026-12-14",
     "maddeler": [

@@ -33,22 +33,22 @@
 <!-- ÜST: rota hedefi (rotalar) -->
 <div id="hedef" class="panel" hidden>
   <button class="ib" id="geri" aria-label="Geri"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
-  <div class="bil"><div class="h1">Konumum →</div><div class="h2" id="hedefAd"></div></div>
+  <div class="bil"><div class="h2" id="hedefAd"></div><div class="h1">Konumundan</div></div>
 </div>
 
-<!-- SAĞ kontrol yığını -->
-<div id="yigin">
-  <button class="yuv" id="pusula" aria-label="Pusula, kuzeye çevir"><svg width="20" height="30" viewBox="0 0 20 30"><path d="M10 2 15 15H5z" fill="var(--p-pusula-n)"/><path d="M10 28 15 15H5z" fill="var(--p-pusula-s)"/></svg></button>
-  <button class="yuv" id="konumum" aria-label="Konumum"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
-  <button class="yuv" id="sesTus" aria-label="Sesli yönlendirme" aria-pressed="true"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
-  <div class="yak" id="yakin"><button id="yakinlas" aria-label="Yakınlaştır"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="uzaklas" aria-label="Uzaklaştır"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div>
+<!-- SÜRÜŞ: pusula + ses (48 px, sağ alt) -->
+<div id="yigin" hidden>
+  <button class="daire" id="pusula" aria-label="Pusula, kuzeye çevir"><svg width="20" height="30" viewBox="0 0 20 30"><path d="M10 2 15 15H5z" fill="var(--p-pusula-n)"/><path d="M10 28 15 15H5z" fill="var(--p-pusula-s)"/></svg></button>
+  <button class="daire" id="sesTus" aria-label="Sesli yönlendirme" aria-pressed="true"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
 </div>
+<!-- Konumum: açılışta çip satırının sonunda, rotalarda alt sayfanın üstünde -->
+<button class="daire takip" id="konumum" aria-label="Konumum"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
 
 <!-- AÇILIŞ: çipler -->
 <div id="cipler" hidden>
   <button class="cip" id="cipEv"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Ev</span></button>
   <button class="cip" id="cipIs"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/></svg><span>İş</span></button>
-  <button class="cip" id="cipGecmis"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Geçmiş</span></button>
+  <button class="cip" id="cipSon" hidden><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span></span></button>
   <button class="cip" id="cipOrnek" hidden><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><path d="M7.5 16.5c3-1 3-4.5 6-6s2.5-2 3-3"/></svg><span>Örnek rota</span></button>
 </div>
 

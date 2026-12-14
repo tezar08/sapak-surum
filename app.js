@@ -511,16 +511,15 @@ $("basla").onclick = () => {
   }, 1000);
 };
 
-// --- Harita kontrolleri (sağ yığın) ---
+// --- Harita kontrolleri: pusula (sürüşte) + Konumum; yakınlaştırma düğmesi yok (iki parmak) ---
 $("pusula").onclick = () => harita.easeTo({ bearing: 0, pitch: 0, duration: 300 });
-$("yakinlas").onclick = () => harita.zoomIn(); $("uzaklas").onclick = () => harita.zoomOut();
 $("konumum").onclick = async () => {
   try { const k = await konumAl(); puckYaz(k); harita.flyTo({ center: [k[1], k[0]], zoom: Math.max(harita.getZoom(), 15), duration: 600 }); } catch (err) { durum(err.message); }
 };
 
-// --- Çipler: Ev / İş / Geçmiş ---
+// --- Çipler: Ev / İş / son hedef (yalnız ad; adres yok) ---
 function yereGit(y) { if (y) hedefSec(y); else sekmeAc("yerler"); }
-$("cipEv").onclick = () => yereGit(yerler.ev); $("cipIs").onclick = () => yereGit(yerler.is); $("cipGecmis").onclick = () => sekmeAc("yerler");
+$("cipEv").onclick = () => yereGit(yerler.ev); $("cipIs").onclick = () => yereGit(yerler.is); $("cipSon").onclick = () => yereGit(yerler.son[0]);
 $("cipOrnek").onclick = () => { rota = ORNEK_ROTALAR[0]; rotalariGoster(ORNEK_ROTALAR, "Karaköy (örnek)"); };
 
 // --- Sekmeler ve sayfalar ---
@@ -562,8 +561,8 @@ function ekranGoster() {
   ["yerler", "profil", "ayarlar"].forEach((k) => { $(`sayfa-${k}`).hidden = sayfa !== k || !s; });
   $("arama").hidden = !ac; $("cipler").hidden = !ac;
   $("hedef").hidden = !ro; $("rotaPaneli").hidden = !ro; $("surusCubuk").hidden = !su;
-  $("yigin").hidden = s || !(ac || ro || su);
-  ["pusula", "konumum", "yakin"].forEach((id) => { $(id).hidden = su; });
+  $("yigin").hidden = !su; $("konumum").hidden = s || su; // sürüşte pusula + ses; diğer ekranlarda Konumum
+  const son = yerler.son[0]; $("cipSon").hidden = !son; if (son) $("cipSon").lastElementChild.textContent = son.ad.split(",")[0]; // çipte adres değil yalnız etiket (CSS kısaltır)
   $("sekme").hidden = !(ac || s); $("sekme").dataset.aktif = sayfa || "harita"; sekmeCiz();
   $("hiz").hidden = !(su && ayar.hizGoster); if (!su) $("odakla").hidden = true;
   $("cipOrnek").hidden = GERCEK;
@@ -572,6 +571,8 @@ function ekranGoster() {
 // Atıf (lisans gereği görünür) alttaki en üst panelin üstünde kalır; hız rozeti ve Odakla sürüş çubuğunun üstüne oturur.
 function altHesapla() {
   const H = innerHeight, tepeler = ["rotaPaneli", "surusCubuk", "cipler", "sekme"].map($).filter((n) => !n.hidden).map((n) => n.getBoundingClientRect().top).filter((t) => t > 0);
+  const rp = $("rotaPaneli"); // Konumum rota sayfasının hemen üstünde (başka yerde CSS varsayılanı: çip satırıyla aynı hiza)
+  document.documentElement.style.setProperty("--konum-b", rp.hidden ? "" : `calc(${Math.round(H - rp.getBoundingClientRect().top)}px + var(--ara))`);
   document.documentElement.style.setProperty("--alt-h", tepeler.length ? `${Math.round(H - Math.min(...tepeler) + 8)}px` : "0px");
   const sc = $("surusCubuk"); if (!sc.hidden) document.documentElement.style.setProperty("--ust-bar", `${Math.round(H - sc.getBoundingClientRect().top)}px`);
 }
