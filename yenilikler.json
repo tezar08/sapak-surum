@@ -1,5 +1,14 @@
 [
   {
+    "surum": "1.0.10",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "Harita yazıları artık alttaki düğmelerin arkasından görünmüyor",
+      "Harita daha sade: dükkân ve yemek yerleri yaklaşınca çıkıyor",
+      "Doğal ses internet yokken de konuşuyor"
+    ]
+  },
+  {
     "surum": "1.0.9",
     "tarih": "2026-12-14",
     "maddeler": [

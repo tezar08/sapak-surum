@@ -44,6 +44,7 @@
 <!-- Konumum: açılışta çip satırının sonunda, rotalarda alt sayfanın üstünde -->
 <button class="daire takip" id="konumum" aria-label="Konumum"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
 
+<div id="alt-ortu" aria-hidden="true"></div>
 <!-- AÇILIŞ: çipler -->
 <div id="cipler" hidden>
   <button class="cip" id="cipEv"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Ev</span></button>
@@ -88,7 +89,7 @@
   <button id="varisBitir" class="basla" type="button">Bitir</button></section>
 
 <!-- SAYFALAR: Yerler / Profil / Ayarlar (sekme kapsülü üstte kalır) -->
-<main id="sayfa-ara" class="ekran ara" hidden></main>
+<main id="sayfa-ara" class="ekran ara" role="dialog" aria-modal="true" aria-label="Arama" hidden></main>
 <main id="sayfa-yerler" class="ekran" hidden><div class="kaydir"></div></main>
 <main id="sayfa-profil" class="ekran" hidden><div class="kaydir"></div></main>
 <main id="sayfa-ayarlar" class="ekran" hidden><div class="kaydir"></div></main>

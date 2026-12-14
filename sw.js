@@ -1,6 +1,6 @@
 // Sapak service worker. SURUM ve KABUK kur.mjs tarafından doldurulur (içerik özeti): dosya değişince SW değişir,
 // tarayıcı yeni SW'yi kurar, eski önbellek silinir, kullanıcı onaylayınca controllerchange ile sayfa bir kez yenilenir.
-const SURUM = "c534bfb1bec5";
+const SURUM = "1e6b009a1633";
 const KABUK = ["./","anons.js","app.js","ara.css","ara.js","araekran.js","ayar.js","depo.js","geo.js","hata.js","index.html","kat.css","manifest.webmanifest","mantik.js","noral.js","poi.js","sahne.js","sayfalar.js","sesmetin.js","simge/apple-touch-180.png","simge/kategori.svg","simge/maskable-512.png","simge/pwa-192.png","simge/pwa-512.png","stil.css","tomtom.js","vendor/core.js","vendor/maplibre-gl.css","vendor/maplibre-gl.js","veri.js","yazi/Inter-OFL.txt","yazi/InterVariable.woff2","yenilikler.json"];
 const ONBELLEK = `sapak-${SURUM}`;
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(ONBELLEK).then((c) => c.addAll(KABUK))); });
@@ -17,5 +17,6 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(caches.match("./index.html", { cacheName: ONBELLEK }).then((r) => r || fetch(e.request)));
     return;
   }
-  e.respondWith(caches.match(e.request, { ignoreSearch: true, cacheName: ONBELLEK }).then((r) => r || fetch(e.request)));
+  // Önce bu sürümün kabuğu, sonra nöral ses önbelleği (noral.js ONBELLEK ile aynı ad): yalnız sürüm önbelleğine bakınca çevrimdışı ses kırılıyordu (1.0.8-1.0.9).
+  e.respondWith(caches.match(e.request, { ignoreSearch: true, cacheName: ONBELLEK }).then((r) => r || caches.match(e.request, { ignoreSearch: true, cacheName: "noral-ses-v1" })).then((r) => r || fetch(e.request)));
 });

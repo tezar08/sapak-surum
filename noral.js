@@ -34,6 +34,7 @@ export class Noral {
       this.w.onerror = (e) => { red(new Error(e.message || "worker")); this.hazir = false; };
       this.w.onmessage = ({ data }) => {
         if (data.type === "ready") { this.hazir = true; coz(); }
+        else if (data.type === "error" && data.id == null) red(new Error(data.message)); // yükleme hatası: yoksa hazirla() sonsuza dek bekler
         else if (data.type === "done" || data.type === "error") { const b = this.bekle.get(data.id); this.bekle.delete(data.id); if (b) data.type === "done" ? b.coz(data) : b.red(new Error(data.message)); }
       };
       this.w.postMessage({ type: "load" });

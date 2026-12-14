@@ -580,7 +580,7 @@ function ekranGoster() {
   $("hedef").hidden = !ro; $("rotaPaneli").hidden = !ro; $("surusCubuk").hidden = !su;
   $("yigin").hidden = !su; $("konumum").hidden = s || su; // sürüşte pusula + ses; diğer ekranlarda Konumum
   const son = yerler.son[0]; $("cipSon").hidden = !son; if (son) $("cipSon").lastElementChild.textContent = son.ad.split(",")[0]; // çipte adres değil yalnız etiket (CSS kısaltır)
-  $("sekme").hidden = !(ac || s); $("sekme").dataset.aktif = sayfa || "harita"; sekmeCiz();
+  $("sekme").hidden = !(ac || s); $("alt-ortu").hidden = $("sekme").hidden; $("sekme").dataset.aktif = sayfa || "harita"; sekmeCiz();
   $("hiz").hidden = !(su && ayar.hizGoster); if (!su) $("odakla").hidden = true;
   $("cipOrnek").hidden = GERCEK;
   balonlariYenile(); altHesapla();

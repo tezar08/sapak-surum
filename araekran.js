@@ -50,7 +50,7 @@ export function aramaKur(dep) {
 
   // ---- ana ekran ----
   function ciz() {
-    main.classList.toggle("harita", d.kip === "kat");
+    main.classList.toggle("harita", d.kip === "kat"); inertGuncelle();
     girdi.placeholder = d.evEkle ? `${d.evEkle === "ev" ? "Ev" : "İş"} adresini ara` : "Nereye?";
     $("alanSimge").innerHTML = d.kip === "kat" ? kd(d.kat, katBul(d.kat).aile) : gl("ara");
     main.querySelector("[data-alan-temizle]").hidden = !girdi.value;
@@ -190,10 +190,17 @@ export function aramaKur(dep) {
     if (c("[data-izin]")) return dep.konumAl().then((k) => { d.konum = k; return katYukle(d.kat, d.yaricap); }).catch(() => {});
   });
 
-  function kapat() { ++d.no; clearTimeout(zaman); isaretTemizle(); d.acik = false; main.hidden = true; main.classList.remove("harita"); dep.ekranYenile(); }
+  // Modal: arkadaki kontroller inert (odak/okuyucu/dokunma). Kategori haritasında #harita canlı kalır (iğne seçilir, harita kaydırılır).
+  let inertlenen = [];
+  function inertGuncelle() {
+    for (const el of inertlenen) el.inert = false;
+    inertlenen = d.acik ? [...document.body.children].filter((el) => el !== main && el.tagName !== "SCRIPT" && el.tagName !== "svg" && !el.inert && !(d.kip === "kat" && el.id === "harita")) : [];
+    for (const el of inertlenen) el.inert = true;
+  }
+  function kapat() { ++d.no; clearTimeout(zaman); isaretTemizle(); d.acik = false; main.hidden = true; main.classList.remove("harita"); inertGuncelle(); dep.ekranYenile(); }
   function ac(evEkle = null) {
     Object.assign(d, { acik: true, kip: "ana", q: "", durum: null, liste: [], kat: null, evEkle, konum: null }); girdi.value = ""; $("geriAl").hidden = true;
-    main.hidden = false; dep.ekranYenile(); ciz(); girdi.focus(); // dokunuş işleyicisi içinde: iOS klavyeyi yalnız böyle açar
+    main.hidden = false; inertGuncelle(); dep.ekranYenile(); ciz(); girdi.focus(); // dokunuş işleyicisi içinde: iOS klavyeyi yalnız böyle açar
     dep.konumSessiz().then((k) => { if (d.acik && k) { d.konum = k; if (d.kip === "ana" && !girdi.value) ciz(); } });
   }
   /** Test kancası: çember halkası görünür alanda mı, ekrandaki çapı kaç px (yalnız konum içermeyen sayılar). */

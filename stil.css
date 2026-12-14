@@ -10,6 +10,7 @@
   --mavi:#1f73f5; --mavi-ac:#4a93fb; --mavi-koyu:#0b5be8; --mavi-zemin:#cfe2fd; --rota:#0a84fb; --rota-kenar:#ffffff;
   --gri-rota:#778197; --kirmizi:#e8343b; --beyaz:#ffffff; --ilerleme-bos:#d0d7e1;
   --font:'Inter',system-ui,sans-serif;
+  --panel-opak:#f3f8fe; /* çip + sekme: tam opak (harita etiketi arkadan sızmaz; MİMAR 1.0.9) */
 }
 /* ---- R5 :root (AYNEN) ---- */
 [data-tema=koyu]{
@@ -17,6 +18,7 @@
   --panel:rgba(11,17,21,.90); --panel2:rgba(16,25,28,.93); --kenar:rgba(140,156,170,.42); --kenar-ince:rgba(140,156,170,.22);
   --yazi:#f4f6f7; --yazi2:#aab3ba; --gri-rota:#c9cdd2; --gri-rota-kenar:#3a3f45; --gri-balon:rgba(28,34,40,.94);
   --iz:#5e6b78; --koyu:#0b1210;
+  --panel-opak:#0e1519;
 }
 /* ---- T-ek: rol eşlemesi (açık = R4) ---- */
 :root{
@@ -71,8 +73,8 @@
   --r-kart:32px; --r-karo:18px; --odak:var(--lime);
 }
 /* --sk-* eşlemesi */
-:root{--sk-zemin:var(--panel-kati);--sk-kenar:1px solid var(--kenar);--sk-golge:var(--golge);--sk-yazi:var(--murekkep-2);--sk-ikon:var(--murekkep);--sk-sec-zemin:var(--mavi-koyu) linear-gradient(160deg,var(--mavi-ac),var(--mavi-koyu));--sk-sec-ikon:var(--beyaz);--sk-sec-yazi:var(--mavi-koyu);--sk-sec-golge:0 6px 14px rgba(20,100,240,.35);--sk-r:17px}
-:root[data-tema=koyu]{--sk-zemin:var(--panel2);--sk-kenar:1.5px solid var(--kenar);--sk-golge:0 10px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);--sk-yazi:var(--yazi2);--sk-ikon:var(--yazi);--sk-sec-zemin:var(--lime-zemin) linear-gradient(160deg,var(--lime-zemin),var(--lime-zemin2));--sk-sec-ikon:var(--lime);--sk-sec-yazi:var(--lime);--sk-sec-golge:inset 0 0 0 2px var(--lime),0 0 18px rgba(205,243,29,.35);--sk-r:18px}
+:root{--sk-zemin:var(--panel-opak);--sk-kenar:1px solid var(--kenar);--sk-golge:var(--golge);--sk-yazi:var(--murekkep-2);--sk-ikon:var(--murekkep);--sk-sec-zemin:var(--mavi-koyu) linear-gradient(160deg,var(--mavi-ac),var(--mavi-koyu));--sk-sec-ikon:var(--beyaz);--sk-sec-yazi:var(--mavi-koyu);--sk-sec-golge:0 6px 14px rgba(20,100,240,.35);--sk-r:17px}
+:root[data-tema=koyu]{--sk-zemin:var(--panel-opak);--sk-kenar:1.5px solid var(--kenar);--sk-golge:0 10px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);--sk-yazi:var(--yazi2);--sk-ikon:var(--yazi);--sk-sec-zemin:var(--lime-zemin) linear-gradient(160deg,var(--lime-zemin),var(--lime-zemin2));--sk-sec-ikon:var(--lime);--sk-sec-yazi:var(--lime);--sk-sec-golge:inset 0 0 0 2px var(--lime),0 0 18px rgba(205,243,29,.35);--sk-r:18px}
 
 *{box-sizing:border-box}
 :root{--ust:env(safe-area-inset-top,0px)}
@@ -86,7 +88,7 @@ svg{display:block}
 .ic{fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 .tab,.sayi{font-variant-numeric:tabular-nums}
 .nw{white-space:nowrap}
-#harita{position:absolute;inset:0;background:var(--zemin)}
+#harita{position:absolute;inset:0;z-index:0;background:var(--zemin)} /* z-index:0 = kendi yığın bağlamı: konum imleci/iğneler arama ekranının (z3) üstüne çıkamaz */
 .panel{position:absolute;background:var(--p-panel);box-shadow:var(--p-golge);border:var(--p-kenar)}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;text-align:left;transition:transform 120ms cubic-bezier(0.23,1,0.32,1)}
 .ib:active,.cip:active,.basla:active,.ikincil:active,.surus-dug:active,.ana:active,.mod button:active,#odakla:active{transform:scale(.97)}
@@ -106,8 +108,7 @@ button:disabled{cursor:default}
 #sonuc .a1{font-size:17px;line-height:22px;font-weight:600}
 #sonuc .a2{font-size:14px;line-height:18px;color:var(--p-yazi2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 48 px yuvarlak kontrol (Konumum; sürüşte pusula + ses). Başparmak sırası: çip satırı + Konumum sekmenin hemen üstünde; ara = 8 px + üstteki gölgenin alt uzantısı (tasarim harita-kontrol A tur 3) */
-:root{--golge-pay:16px;--ara:calc(8px + var(--golge-pay));--alt:calc(env(safe-area-inset-bottom,0px) + 14px);--kontrol-b:calc(var(--alt) + 64px + var(--ara))}
-[data-tema=koyu]{--golge-pay:26px}
+:root{--ara:12px; /* Konumum/çip ile sekme arası iki temada sabit 12 px */--alt:calc(env(safe-area-inset-bottom,0px) + 14px);--kontrol-b:calc(var(--alt) + 64px + var(--ara))}
 .daire{position:absolute;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--p-kati);box-shadow:var(--p-golge-k);border:var(--p-kenar);color:var(--p-yazi);z-index:3}
 .daire:active{transform:scale(.97)}
 .daire.takip{color:var(--p-vurgu)}
@@ -117,12 +118,14 @@ button:disabled{cursor:default}
 #yigin .daire{position:static}
 /* alt: çipler + yüzen sekme kapsülü */
 #cipler{position:absolute;left:16px;right:72px;bottom:var(--kontrol-b);display:flex;gap:8px;padding:4px 0 0;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;-webkit-mask-image:linear-gradient(to right,black calc(100% - 16px),transparent);mask-image:linear-gradient(to right,black calc(100% - 16px),transparent);z-index:2}
+/* harita dibi örtüsü: etiketler çip/sekme arkasından sızmasın; kontrol alanı + 56 px, dokunmayı geçirir. Çip/sekme/Konumum örtünün üstünde (z>=2). */
+#alt-ortu{position:absolute;left:0;right:0;bottom:0;height:calc(var(--kontrol-b) + 48px + 56px);pointer-events:none;z-index:1;background:linear-gradient(to top,var(--panel-opak) 0,var(--panel-opak) calc(var(--alt) + 64px),transparent 100%)}
 #cipler::-webkit-scrollbar{display:none}
-.cip{height:48px;padding:0 14px 0 12px;border-radius:var(--r-hap);background:var(--p-panel);box-shadow:var(--p-golge-k);border:var(--p-kenar);display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;white-space:nowrap;flex:0 1 auto;min-width:0}
+.cip{height:48px;padding:0 14px 0 12px;border-radius:var(--r-hap);background:var(--panel-opak);box-shadow:var(--p-golge-k);border:var(--p-kenar);display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;white-space:nowrap;flex:0 1 auto;min-width:0}
 .cip span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #cipler .cip{flex:0 0 auto;max-width:168px}
 :root:not([data-tema=koyu]) .cip{border:1px solid var(--p-ayirici)}
-@media (max-width:359px){#cipler .cip{max-width:108px}}
+@media (max-width:359px){#cipler .cip{max-width:108px}#cipSon{display:none}}
 .cip .ic{color:var(--p-vurgu);flex-shrink:0}
 [data-tema=koyu] .cip .ic{color:var(--lime)}
 /* SEKME-ORTAK:BAS — T ve P'de birebir aynı */

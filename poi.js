@@ -76,6 +76,16 @@ const ROTA_ALTI = "poi-sapak";
     return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
   }
 
+  // Semt/mahalle/köy etiketleri: metin boyutu +1 (interpolate çıktılarına eklenir; zoom ifadesi '+' içine sarılamaz) ve rengi --p-yazi2'ye çek.
+  const artir = (v) => (typeof v === 'number' ? v + 1 : Array.isArray(v) && (v[0] === 'interpolate' || v[0] === 'interpolate-hcl' || v[0] === 'interpolate-lab')
+    ? v.map((x, i) => (i >= 3 && i % 2 === 0 ? artir(x) : x)) : Array.isArray(v) && v[0] === 'step' ? v.map((x, i) => (i >= 2 && i % 2 === 0 ? artir(x) : x)) : v);
+  const YER_ETIKET = /^label_(other|village|town)$/;
+  function yerAdiBelirginlestir(m) {
+    for (const l of m.getStyle().layers) if (l.type === 'symbol' && YER_ETIKET.test(l.id)) {
+      const b = m.getLayoutProperty(l.id, 'text-size'); if (b != null) m.setLayoutProperty(l.id, 'text-size', artir(b));
+      m.setPaintProperty(l.id, 'text-color', tok('--p-yazi2'));
+    }
+  }
   async function kur(m, { taslak = 'A', glif, kaynakKatman = 'poi', surus = true } = {}) {
     const T = taslak === 'B' ? 'B' : 'A';
     for (const [id, ic] of Object.entries(glif)) {
@@ -94,12 +104,13 @@ const ROTA_ALTI = "poi-sapak";
     const yazi = tok('--kat-etiket'), hale = tok('--kat-etiket-hale');
     // Üç katman, zoom eşiği minzoom ile: öncelikli z14.5 · olağan z16 · adsız/yer z17. Sürüşte (surus) etiket zorunlu: text-optional false →
     // etiketi yerleşemeyen POI'nin dairesi de çizilmez (MİMAR düzeltme 4). Gezinmede eski davranış (etiket isteğe bağlı, zoomla açılır).
-    const KAT = [[ROTA_ALTI, 14.5, ['<', ['get', 'o'], 10], 15, 1.55], [ROTA_ALTI + '-olagan', 16, ['all', ['>=', ['get', 'o'], 10], ['<', ['get', 'o'], 30]], 16.5, 1.35], [ROTA_ALTI + '-yer', 17, ['>=', ['get', 'o'], 30], 17.5, 1.35]];
+    // MİMAR 1.0.9: açılış zoomunda (~13,5) etiket yığılmasın → yalnız sürücü için kritik POI (hastane, durak, akaryakıt: o<=3) z15'te; eczane/şarj/otopark/tren dahil dükkân, yemek, genel POI z16'dan.
+    const KAT = [[ROTA_ALTI, 15, ['<=', ['get', 'o'], 3], 15, 1.55], [ROTA_ALTI + '-olagan', 16, ['all', ['>', ['get', 'o'], 3], ['<', ['get', 'o'], 30]], 16.5, 1.35], [ROTA_ALTI + '-yer', 17, ['>=', ['get', 'o'], 30], 17.5, 1.35]];
     for (const [id, mz, filtre, etiketZ, ofs] of KAT) m.addLayer({ id, type: 'symbol', source: 'poi-sapak', minzoom: mz, filter: filtre,
       layout: {
         'symbol-sort-key': ['get', 'o'], 'symbol-z-order': 'auto',
         'icon-image': id === ROTA_ALTI ? ['concat', ['get', 's'], '-b'] : ['get', 's'],
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.8, 16, 1], 'icon-padding': 4, 'icon-allow-overlap': false, 'icon-optional': false,
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.8, 16, 1], 'icon-padding': 4, 'icon-allow-overlap': false, 'icon-optional': false,
         'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport',
         'text-field': surus ? ['get', 'ad'] : ['step', ['zoom'], '', etiketZ, ['get', 'ad']],
         'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 12.5, 17, 14],
@@ -108,6 +119,7 @@ const ROTA_ALTI = "poi-sapak";
       },
       paint: { 'text-color': yazi, 'text-halo-color': hale, 'text-halo-width': 2.5, 'text-halo-blur': 0 },
     }, YER_ADI);
+    yerAdiBelirginlestir(m);
     const yenile = () => {
       const ham = m.querySourceFeatures('openmaptiles', { sourceLayer: kaynakKatman }).filter((f) => f.geometry.type === 'Point' && (f.properties.name || f.properties['name:tr']));
       const f = ham.map((x) => { const s = sprite(x.properties); return { type: 'Feature', geometry: x.geometry,
