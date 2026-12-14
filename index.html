@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' https://sapak-arac.sapak-yol.workers.dev https://tiles.openfreemap.org; font-src 'self'">
 <title>Sapak</title>
-<meta name="theme-color" content="#EEEFEA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121311" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f8fd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1210" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sapak">
@@ -19,33 +19,80 @@
 </head>
 <body>
 <div id="harita" aria-label="Harita"></div>
-<section id="manevra" class="panel ust" hidden aria-live="polite">
-  <div class="ok" id="manevraOk" aria-hidden="true"></div>
-  <div><div class="y1" id="manevraMesafe"></div><div class="y2" id="manevraMetin"></div></div>
+
+<!-- ÜST: arama hapı (açılış) -->
+<div id="arama" class="panel" role="search" hidden>
+  <svg class="ic" width="26" height="26" viewBox="0 0 24 24" style="flex-shrink:0" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+  <input id="ara" type="search" placeholder="Konum ara" autocomplete="off" enterkeyhint="search" aria-label="Nereye?">
+</div>
+<ul id="sonuc" aria-label="Arama sonuçları"></ul>
+<div id="durum" role="status" aria-live="polite" hidden></div>
+
+<!-- ÜST: rota hedefi (rotalar) -->
+<div id="hedef" class="panel" hidden>
+  <button class="ib" id="geri" aria-label="Geri"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
+  <div class="bil"><div class="h1">Konumum →</div><div class="h2" id="hedefAd"></div></div>
+</div>
+
+<!-- SAĞ kontrol yığını -->
+<div id="yigin">
+  <button class="yuv" id="pusula" aria-label="Pusula, kuzeye çevir"><svg width="20" height="30" viewBox="0 0 20 30"><path d="M10 2 15 15H5z" fill="var(--p-pusula-n)"/><path d="M10 28 15 15H5z" fill="var(--p-pusula-s)"/></svg></button>
+  <button class="yuv" id="konumum" aria-label="Konumum"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
+  <button class="yuv" id="sesTus" aria-label="Sesli yönlendirme" aria-pressed="true"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+  <div class="yak" id="yakin"><button id="yakinlas" aria-label="Yakınlaştır"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="uzaklas" aria-label="Uzaklaştır"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div>
+</div>
+
+<!-- AÇILIŞ: çipler -->
+<div id="cipler" hidden>
+  <button class="cip" id="cipEv"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Ev</span></button>
+  <button class="cip" id="cipIs"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/></svg><span>İş</span></button>
+  <button class="cip" id="cipGecmis"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Geçmiş</span></button>
+  <button class="cip" id="cipOrnek" hidden><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><path d="M7.5 16.5c3-1 3-4.5 6-6s2.5-2 3-3"/></svg><span>Örnek rota</span></button>
+</div>
+
+<!-- ROTALAR: alt sayfa -->
+<section id="rotaPaneli" class="panel cubuk" aria-label="Rota seçimi" hidden>
+  <div class="mod" id="mod" role="group" aria-label="Ulaşım modu">
+    <button data-mod="car" aria-pressed="true"><svg class="ic" width="20" height="18" viewBox="0 0 24 20"><path d="M3 12 5 6.5A2 2 0 0 1 6.9 5h10.2a2 2 0 0 1 1.9 1.5L21 12v4a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-1h-11v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 12h18"/></svg>Araç</button>
+    <button data-mod="pedestrian" aria-pressed="false"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><circle cx="13.5" cy="4" r="1.8"/><path d="M9 21l2.5-6.5 3 3V21M11.5 14.5 12.5 8l-4 2.5-1 3.5M12.5 8l2.5 3.5 3 1"/></svg>Yürüyüş</button>
+    <button data-mod="bicycle" aria-pressed="false"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><circle cx="5.5" cy="16" r="3.6"/><circle cx="18.5" cy="16" r="3.6"/><path d="M5.5 16 9 9h7l2.5 7M9 9l3.5 7H5.5M12.5 16 16 9M14.5 6.5h2.5"/></svg>Bisiklet</button>
+  </div>
+  <div class="rkart">
+    <div class="bil" id="rBil">
+      <div class="b1" id="rSure"></div>
+      <div class="b2"><span class="nw" id="rKm"></span> <span class="nw"><span class="ayc">· </span><span id="rVaris"></span></span></div>
+      <div class="not" id="rNot" hidden><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span id="rNotYazi"></span></div>
+    </div>
+    <button id="basla" class="basla"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M20 4 3.5 11l7.2 2.3L13 20.5z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Başla</button>
+  </div>
 </section>
-<section id="alt" class="panel alt">
-  <div id="aramaKutu" hidden>
-    <input id="ara" type="search" placeholder="Nereye?" autocomplete="off" enterkeyhint="search" aria-label="Nereye?">
-    <ul id="sonuc" aria-label="Arama sonuçları"></ul>
+
+<!-- SÜRÜŞ: hız rozeti (sınır verisi yok: yer tutucu), Odakla, alt çubuk -->
+<div id="hiz" hidden><div class="h"><b id="hizDeger">–</b><small>km/sa</small></div><div class="sn" aria-label="Hız sınırı bilinmiyor">–</div></div>
+<button id="odakla" hidden aria-label="Konuma odakla, takibi aç"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>Odakla</button>
+<section id="surusCubuk" class="panel cubuk" aria-label="Sürüş bilgisi" hidden>
+  <div id="manevra" hidden aria-live="polite">
+    <div class="sat1">
+      <div class="donus" id="manevraOk" aria-hidden="true"></div>
+      <div class="bil"><div class="b1" id="manevraMesafe"></div><div class="b2" id="manevraMetin"></div></div>
+      <div class="serit" id="serit" hidden></div>
+    </div>
+    <div class="ayr"></div>
   </div>
-  <div id="rotalar" role="radiogroup" aria-label="Rota"></div>
-  <div class="satir">
-    <button id="basla" class="dugme vurgu">Sürüşü başlat</button>
-    <button id="ayarAc" class="dugme" aria-expanded="false" aria-controls="ayarlar">Ayarlar</button>
+  <div class="sat2"><b class="nw" id="kSure">–</b><span class="nw" id="kKm"></span><span>·</span><span class="nw" id="kVaris"></span></div>
+  <div class="sat3">
+    <div class="ilerleme" id="ilerleme" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Yolculuk ilerlemesi"><i id="ilerI"></i><svg id="ilerOk" width="26" height="24" viewBox="0 0 44 40"><path d="M6 5 L38 20 L6 35 L13 20Z" fill="currentColor" stroke="var(--beyaz)" stroke-width="3.5" stroke-linejoin="round"/></svg></div>
+    <button class="ana" id="genel" aria-label="Rotaya genel bakış"><svg class="ic" width="26" height="26" viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><path d="M7.5 16.5c3-1 3-4.5 6-6s2.5-2 3-3"/></svg></button>
   </div>
-  <div id="ayarlar" hidden>
-    <label class="y3">Ayrıntı düzeyi
-      <select id="ayrinti"><option value="YALNIZ_UYARI">Yalnız uyarılar</option><option value="NORMAL">Normal</option><option value="AYRINTILI">Ayrıntılı</option></select>
-    </label>
-    <label class="y3">Konuşma hızı <span id="hizYazi"></span>
-      <input id="hiz" type="range" min="0.7" max="1.4" step="0.1" value="1">
-    </label>
-    <button id="tema" class="dugme" aria-label="Tema">Tema: Sistem</button>
-  </div>
-  <div class="y3" id="durum">Örnek rota (anahtarsız). Gerçek yol verisi değil.</div>
 </section>
-<button id="odakla" class="dugme vurgu odakla" hidden aria-label="Konuma odakla, takibi aç">Odakla</button>
-<section id="varis" class="panel orta" hidden><div class="y1 vurgu-yazi">Vardınız · Karaköy</div></section>
+<section id="varis" class="panel" hidden><div id="varisYazi">Vardınız</div></section>
+
+<!-- SAYFALAR: Yerler / Profil / Ayarlar (sekme kapsülü üstte kalır) -->
+<main id="sayfa-yerler" class="ekran" hidden><div class="kaydir"></div></main>
+<main id="sayfa-profil" class="ekran" hidden><div class="kaydir"></div></main>
+<main id="sayfa-ayarlar" class="ekran" hidden><div class="kaydir"></div></main>
+<nav id="sekme" class="sk" aria-label="Ana menü" data-aktif="harita"></nav>
+
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/core.js"></script>
 <script type="module" src="app.js"></script>

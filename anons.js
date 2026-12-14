@@ -44,7 +44,7 @@ export class Ses {
     this.bekci = setTimeout(() => this.bitti(no), 3000 + metin.length * 120);
     if (!this.ss || !this.acik) return;
     if (kes) this.ss.cancel();
-    const u = new SpeechSynthesisUtterance(metin); u.lang = "tr-TR"; u.rate = this.hiz; const v = this.sesSec(); if (v) u.voice = v;
+    const u = new SpeechSynthesisUtterance(metin); u.lang = "tr-TR"; u.rate = this.hiz; u.volume = this.duzey ?? 1; const v = this.sesSec(); if (v) u.voice = v;
     u.onend = u.onerror = () => this.bitti(no);
     this.ss.speak(u);
   }
