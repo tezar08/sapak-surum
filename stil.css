@@ -35,3 +35,13 @@ html, body { margin:0; height:100%; background:var(--zemin); color:var(--yazi);
 .maplibregl-ctrl-attrib { font-size:11px; }
 /* OSM/OpenFreeMap atfı panelin altında kalmasın (lisans gereği görünür): alt panel yüksekliği kadar yukarı. */
 .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom:calc(env(safe-area-inset-bottom) + var(--alt-h, 0px)); }
+/* Arama + ayarlar (yeni tasarım değil: mevcut token ve 48px hedef) */
+#aramaKutu { display:grid; gap:8px; }
+#ara, #ayrinti { min-height:48px; padding:0 12px; border-radius:12px; border:1px solid var(--cizgi); background:var(--zemin); color:var(--yazi); font:inherit; font-size:17px; width:100%; }
+#sonuc { list-style:none; margin:0; padding:0; display:grid; gap:4px; max-height:30vh; overflow:auto; }
+#sonuc button { width:100%; text-align:left; display:block; }
+#ayarlar { display:grid; gap:12px; }
+#ayarlar[hidden], #aramaKutu[hidden] { display:none; }
+#ayarlar label { display:grid; gap:4px; }
+#rotalar:empty { display:none; }
+.dugme:disabled { opacity:.5; }

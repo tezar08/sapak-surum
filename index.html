@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' https://tiles.openfreemap.org; font-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' https://sapak-arac.sapak-yol.workers.dev https://tiles.openfreemap.org; font-src 'self'">
 <title>Sapak</title>
 <meta name="theme-color" content="#EEEFEA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121311" media="(prefers-color-scheme: dark)">
@@ -24,9 +24,22 @@
   <div><div class="y1" id="manevraMesafe"></div><div class="y2" id="manevraMetin"></div></div>
 </section>
 <section id="alt" class="panel alt">
+  <div id="aramaKutu" hidden>
+    <input id="ara" type="search" placeholder="Nereye?" autocomplete="off" enterkeyhint="search" aria-label="Nereye?">
+    <ul id="sonuc" aria-label="Arama sonuçları"></ul>
+  </div>
   <div id="rotalar" role="radiogroup" aria-label="Rota"></div>
   <div class="satir">
     <button id="basla" class="dugme vurgu">Sürüşü başlat</button>
+    <button id="ayarAc" class="dugme" aria-expanded="false" aria-controls="ayarlar">Ayarlar</button>
+  </div>
+  <div id="ayarlar" hidden>
+    <label class="y3">Ayrıntı düzeyi
+      <select id="ayrinti"><option value="YALNIZ_UYARI">Yalnız uyarılar</option><option value="NORMAL">Normal</option><option value="AYRINTILI">Ayrıntılı</option></select>
+    </label>
+    <label class="y3">Konuşma hızı <span id="hizYazi"></span>
+      <input id="hiz" type="range" min="0.7" max="1.4" step="0.1" value="1">
+    </label>
     <button id="tema" class="dugme" aria-label="Tema">Tema: Sistem</button>
   </div>
   <div class="y3" id="durum">Örnek rota (anahtarsız). Gerçek yol verisi değil.</div>

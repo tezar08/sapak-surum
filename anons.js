@@ -1,28 +1,57 @@
-// app/ses/Anons.kt anonsMetni aynası (metin kuralı tek: değişirse ikisi birlikte; test/birim.test.mjs aynı örnekleri sınar).
-// Aşama ve "ne zaman" kararı ortak core SurusIzleyici'de; burada yalnız metin.
-const yonu = (t) => (t === "sag" ? "sağa dön" : t === "sol" ? "sola dön" : t === "varis" ? "hedefe vardınız" : "düz devam edin");
-const tamsayi = (x) => (Number.isFinite(x) ? Math.trunc(x) : 0); // Kotlin Double.toInt(): sıfıra doğru, NaN → 0
+// Anons METNİ ve kuyruk kuralı JS'te YOK: ortak Kotlin core motoru (core AnonsMotoru.kt, PwaKopru.kt PwaAnons; Android Anons.kt ile aynı).
+// Burada yalnız speechSynthesis (tr-TR) ve core kuyruk kararının uygulanması.
+const coreAl = () => globalThis.core?.harita?.core ?? null;
 
+/** Ortak motordan yeni anons kapısı; core yüklenmediyse null. ayrinti: "YALNIZ_UYARI" | "NORMAL" | "AYRINTILI". */
+export function motorYap(ayrinti = "NORMAL") { const c = coreAl(); return c ? new c.PwaAnons(ayrinti) : null; }
+
+/** Süzgeçsiz metin (eski imza; motor yoksa ""). */
 export function anonsMetni(asama, kalanM, tur, sokak, ardindanTur = null, ardindanTur2 = null) {
-  const k = tamsayi(kalanM);
-  const yon = yonu(tur);
-  const ek = !sokak || sokak.trim() === "" ? "" : `, ${sokak}`;
-  const m = k >= 200 ? Math.trunc((k + 25) / 50) * 50 : Math.trunc((k + 5) / 10) * 10;
-  const ard = asama === "SIMDI" && ardindanTur != null ? `, ardından ${yonu(ardindanTur)}` : "";
-  const ard2 = ard !== "" && ardindanTur2 != null ? `, ardından ${yonu(ardindanTur2)}` : "";
-  return asama === "SIMDI" ? `Şimdi ${yon}${ek}${ard}${ard2}` : `${m} metre sonra ${yon}${ek}`;
+  const m = motorYap();
+  return m ? (m.metin(asama, Number(kalanM), tur, sokak ?? "", ardindanTur, ardindanTur2) ?? "") : "";
 }
 
-/** speechSynthesis tr-TR. iOS: ilk konuşma kullanıcı dokunuşunda açılmalı (kilitAc). Ses yoksa sessiz, hata atmaz. */
+/** speechSynthesis tr-TR + core öncelikli kuyruk. iOS: ilk konuşma kullanıcı dokunuşunda açılmalı (kilitAc). Ses yoksa sessiz, hata atmaz. */
 export class Ses {
-  constructor() { this.ss = typeof speechSynthesis !== "undefined" ? speechSynthesis : null; this.acik = true; this.son = []; }
+  constructor(ayrinti = "NORMAL") { this.ss = typeof speechSynthesis !== "undefined" ? speechSynthesis : null; this.acik = true; this.son = []; this.ayrinti = ayrinti; this.hiz = 1; this.m = null; this.bekci = null; this.no = 0; }
+  motor() { if (!this.m) this.m = motorYap(this.ayrinti); return this.m; }
   sesSec() { const v = this.ss?.getVoices?.() || []; return v.find((x) => x.lang?.toLowerCase().startsWith("tr")) || null; }
   kilitAc() { if (!this.ss) return; const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "tr-TR"; this.ss.speak(u); }
-  soyle(metin) {
-    this.son.push(metin);
+  sifirla() { this.motor()?.sifirla(); this.no++; clearTimeout(this.bekci); this.ss?.cancel(); }
+
+  manevra(asama, kalanM, idx, man, m2, m3, tMs) {
+    const m = this.motor(); if (!m) return null;
+    return this.uygula(m.manevra(asama, Number(kalanM), idx, man.tur, man.sokak ?? "", man.kod ?? "", man.levha ?? "", man.cikisNo ?? "", man.kavsak ?? 0,
+      m2?.tur ?? null, m2?.kod ?? null, m3?.tur ?? null, m3?.kod ?? null, tMs));
+  }
+  varis(tMs) { return this.uygula(this.motor()?.varis(tMs) ?? "AT"); }
+  ozet(sureS, saat, dk, gecikmeS, tMs) { return this.uygula(this.motor()?.ozet(sureS, saat, dk, gecikmeS, tMs) ?? "AT"); }
+  yenidenRota(tMs) { return this.uygula(this.motor()?.yenidenRota(tMs) ?? "AT"); }
+  ayrintiDegistir(a) { this.ayrinti = a; this.motor()?.ayrintiDegistir(a); }
+  gpsKayip(tMs) { return this.uygula(this.motor()?.gpsKayip(tMs) ?? "AT"); }
+
+  /** Core kuyruk kararı: KES → cancel + konuş; SOYLE → konuş; SIRAYA → core bekletir; AT → yok. Dönüş: kabul edilen metin ya da null. */
+  uygula(karar) {
+    if (karar === "AT") return null;
+    const t = this.motor().sonMetin(); this.son.push(t);
+    if (karar === "KES" || karar === "SOYLE") this.konus(t, karar === "KES");
+    return t;
+  }
+  konus(metin, kes) {
+    const no = ++this.no; // kesilen sözün geç gelen onend/onerror'u kuyruğu ilerletmesin
+    clearTimeout(this.bekci);
+    // onend gelmezse (arka plan/headless) kuyruk kilitlenmesin: metin uzunluğuna göre bekçi.
+    this.bekci = setTimeout(() => this.bitti(no), 3000 + metin.length * 120);
     if (!this.ss || !this.acik) return;
-    this.ss.cancel(); // QUEUE_FLUSH karşılığı
-    const u = new SpeechSynthesisUtterance(metin); u.lang = "tr-TR"; const v = this.sesSec(); if (v) u.voice = v;
+    if (kes) this.ss.cancel();
+    const u = new SpeechSynthesisUtterance(metin); u.lang = "tr-TR"; u.rate = this.hiz; const v = this.sesSec(); if (v) u.voice = v;
+    u.onend = u.onerror = () => this.bitti(no);
     this.ss.speak(u);
+  }
+  bitti(no) {
+    if (no !== this.no) return;
+    clearTimeout(this.bekci); this.bekci = null;
+    const s = this.motor()?.bitti(performance.now());
+    if (s) this.konus(s, false);
   }
 }

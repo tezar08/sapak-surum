@@ -1,8 +1,12 @@
 // Sapak PWA: tek sayfa. Sürüş kararı ortak Kotlin core'dan (window.core, PwaKopru.kt); burada yalnız ekran, konum ve ses.
 import { hataDinle, hatalar } from "./hata.js";
 import { ORNEK_ROTALAR } from "./veri.js";
-import { anonsMetni, Ses } from "./anons.js";
+import { Ses } from "./anons.js";
 import { rotadaKes, uzunluk } from "./geo.js";
+import { ARAC_URL } from "./ayar.js";
+import { rotalariCoz, sonuclariCoz } from "./tomtom.js";
+
+const GERCEK = !!ARAC_URL; // araç adresi varsa gerçek yol verisi; yoksa örnek veri modu
 
 hataDinle();
 const $ = (id) => document.getElementById(id);
@@ -51,19 +55,102 @@ function rotaSec(r) {
   harita.getSource("rota")?.setData(cizgi(rota.nokta));
   document.querySelectorAll("#rotalar button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.ad === r.ad)));
 }
-ORNEK_ROTALAR.forEach((r) => {
-  const b = document.createElement("button");
-  b.className = "dugme"; b.role = "radio"; b.dataset.ad = r.ad;
-  b.innerHTML = `<div class="y2"></div><div class="y3"></div>`;
-  b.firstChild.textContent = r.ad;
-  b.lastChild.textContent = `${Math.round(r.sureS / 60)} dk · ${(r.mesafeM / 1000).toFixed(1).replace(".", ",")} km${r.gecikmeS ? ` · trafik +${Math.round(r.gecikmeS / 60)} dk` : ""}`;
-  b.onclick = () => rotaSec(r);
-  $("rotalar").append(b);
-});
-rotaSec(rota);
+function rotalariGoster(liste) {
+  $("rotalar").replaceChildren();
+  liste.forEach((r) => {
+    const b = document.createElement("button");
+    b.className = "dugme"; b.role = "radio"; b.dataset.ad = r.ad;
+    b.innerHTML = `<div class="y2"></div><div class="y3"></div>`;
+    b.firstChild.textContent = r.ad;
+    b.lastChild.textContent = `${Math.round(r.sureS / 60)} dk · ${(r.mesafeM / 1000).toFixed(1).replace(".", ",")} km${r.gecikmeS ? ` · trafik +${Math.round(r.gecikmeS / 60)} dk` : ""}`;
+    b.onclick = () => rotaSec(r);
+    $("rotalar").append(b);
+  });
+  rotaSec(liste[0]);
+}
+if (GERCEK) { // örnek rota yalnız katman yer tutucusu; hedef seçilene dek rota/başlat yok
+  $("aramaKutu").hidden = false; $("basla").disabled = true; durum("Nereye gitmek istiyorsunuz?");
+  rotaSec(rota);
+} else rotalariGoster(ORNEK_ROTALAR);
+
+// --- Ayarlar (yerel, hesapsız): ayrıntı düzeyi, konuşma hızı, tema ---
+const ayar = { ayrinti: localStorage.getItem("sapak.ayrinti") || "NORMAL", hiz: Number(localStorage.getItem("sapak.hiz")) || 1 };
+$("ayrinti").value = ayar.ayrinti; $("hiz").value = ayar.hiz; $("hizYazi").textContent = `${ayar.hiz.toFixed(1).replace(".", ",")}x`;
+$("ayarAc").onclick = () => { const ac = $("ayarlar").hidden; $("ayarlar").hidden = !ac; $("ayarAc").setAttribute("aria-expanded", String(ac)); };
+$("ayrinti").onchange = () => { ayar.ayrinti = $("ayrinti").value; localStorage.setItem("sapak.ayrinti", ayar.ayrinti); ses.ayrintiDegistir(ayar.ayrinti); };
+$("hiz").oninput = () => { ayar.hiz = Number($("hiz").value); localStorage.setItem("sapak.hiz", String(ayar.hiz)); ses.hiz = ayar.hiz; $("hizYazi").textContent = `${ayar.hiz.toFixed(1).replace(".", ",")}x`; };
+
+// --- Araç (Cloudflare Worker): arama + rota. Anahtar PWA'da YOK; yanıt/konum diske yazılmaz, yalnız oturum belleği ---
+async function aracGet(yol, sorgu) {
+  const r = await fetch(`${ARAC_URL}${yol}?${new URLSearchParams(sorgu)}`, { cache: "no-store" });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).hata || "Harita hizmetine ulaşılamadı.");
+  return r.json();
+}
+const aramaBellek = new Map(); // oturum içi önbellek (sayfa kapanınca gider)
+let aramaZamani = null, aramaNo = 0, hedef = null, yenidenBekliyor = false, sonYenidenMs = -1e9;
+function sonuclariYaz(liste) {
+  $("sonuc").replaceChildren(...liste.map((s) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.className = "dugme"; b.innerHTML = `<div class="y2"></div><div class="y3"></div>`;
+    b.firstChild.textContent = s.ad; b.lastChild.textContent = s.ayrinti;
+    b.onclick = () => hedefSec(s);
+    li.append(b); return li;
+  }));
+}
+$("ara").oninput = () => {
+  clearTimeout(aramaZamani);
+  const q = $("ara").value.trim();
+  if (q.length < 3) { aramaNo++; sonuclariYaz([]); return; }
+  aramaZamani = setTimeout(() => ara(q), 500); // TomTom arama kotası dar: yazma bitince tek istek
+};
+async function ara(q) {
+  const no = ++aramaNo, anahtar = q.toLocaleLowerCase("tr-TR");
+  try {
+    let s = aramaBellek.get(anahtar);
+    if (!s) { const c = harita.getCenter(); s = sonuclariCoz(await aracGet("/search", { q, lat: c.lat.toFixed(4), lon: c.lng.toFixed(4), limit: 5 })); aramaBellek.set(anahtar, s); }
+    if (no === aramaNo) { sonuclariYaz(s); if (!s.length) durum("Sonuç bulunamadı."); }
+  } catch (e) { if (no === aramaNo) durum(e.message); }
+}
+function konumAl() {
+  const k = param.get("konum"); // test/geliştirme: ?konum=lat,lon
+  if (k) return Promise.resolve(k.split(",").map(Number));
+  return new Promise((ok, red) => {
+    if (!("geolocation" in navigator)) return red(new Error("Bu cihazda konum yok."));
+    navigator.geolocation.getCurrentPosition((p) => ok([p.coords.latitude, p.coords.longitude]), () => red(new Error("Konum izni gerekli: başlangıç noktası bilinmiyor.")), { enableHighAccuracy: true, timeout: 10000 });
+  });
+}
+const rotaIste = async (bas, h) => rotalariCoz(await aracGet("/route", { loc: `${bas[0].toFixed(5)},${bas[1].toFixed(5)}:${h.lat.toFixed(5)},${h.lon.toFixed(5)}`, maxAlternatives: 2 }));
+async function hedefSec(h) {
+  sonuclariYaz([]); $("ara").value = h.ad; hedef = h; durum("Rota hesaplanıyor…"); $("basla").disabled = true;
+  try {
+    const liste = await rotaIste(await konumAl(), h);
+    rotalariGoster(liste); sigdir(); $("basla").disabled = false;
+    durum(`${liste.length} rota bulundu.`);
+  } catch (e) { durum(e.message); }
+}
 
 // --- Sürüş: core SurusIzleyici (Android Ekranlar.kt akışının aynası) ---
-const ses = new Ses();
+const ses = new Ses(ayar.ayrinti); ses.hiz = ayar.hiz;
+function surusKur() {
+  const sonra = rota.manevralar.slice(1);
+  surus = new core.harita.core.PwaSurus(new Float64Array(rota.nokta.flat()), new Int32Array(sonra.map((x) => x.mesafeM)), sonra.map((x) => x.tur));
+  varildi = false;
+}
+/** Sürüş başı özet: süre + varış saati (cihaz saati). Ayrıntı "Yalnız uyarılar" ise core susturur. */
+function baslangicOzeti() {
+  const v = new Date(Date.now() + rota.sureS * 1000);
+  const t = ses.ozet(rota.sureS, v.getHours(), v.getMinutes(), rota.gecikmeS, performance.now());
+  if (t) izleme.anonslar.push(t);
+}
+/** Rotadan çıkış (yalnız gerçek mod): anons + aynı hedefe yeni rota; 15 sn'de en çok bir deneme. */
+async function yenidenRota(lat, lon, tMs) {
+  yenidenBekliyor = true; sonYenidenMs = tMs;
+  const t = ses.yenidenRota(tMs); if (t) izleme.anonslar.push(t);
+  try {
+    rota = (await rotaIste([lat, lon], hedef))[0];
+    harita.getSource("rota")?.setData(cizgi(rota.nokta)); surusKur(); izleme.yenidenSayisi = (izleme.yenidenSayisi ?? 0) + 1;
+  } catch (e) { durum(e.message); } finally { yenidenBekliyor = false; }
+}
 const OK = { sag: "→", sol: "←", duz: "↑", varis: "◎" };
 function goster(a) {
   izleme.ani = { ilerlemeM: a.ilerlemeM, manevraIdx: a.manevraIdx, manevraKalanM: a.manevraKalanM, vardi: a.vardi, sapti: a.sapti };
@@ -80,17 +167,19 @@ function goster(a) {
   harita.getSource("rota")?.setData(cizgi(k.kalan));
   harita.getSource("arac")?.setData(nokta(k.nokta));
   harita.easeTo({ center: [k.nokta[1], k.nokta[0]], duration: 300 });
-  durum(a.sapti ? "Rotadan çıktınız. Canlı rota yok (örnek veri)." : `Kalan ${(a.kalanRotaM / 1000).toFixed(1).replace(".", ",")} km${a.zayif ? " · Konum zayıf" : ""}`);
+  durum(a.sapti ? (GERCEK ? "Rotadan çıktınız. Rota yeniden hesaplanıyor…" : "Rotadan çıktınız. Canlı rota yok (örnek veri).") : `Kalan ${(a.kalanRotaM / 1000).toFixed(1).replace(".", ",")} km${a.zayif ? " · Konum zayıf" : ""}`);
 }
 function ornek(lat, lon, dog, hiz, tMs) {
-  if (!surus || varildi) return;
+  if (!surus || varildi || yenidenBekliyor) return;
   const a = surus.ornekle(lat, lon, dog, hiz, tMs);
+  if (a.sapti && GERCEK && hedef && tMs - sonYenidenMs > 15000) { goster(a); yenidenRota(lat, lon, tMs); return; }
   goster(a);
-  if (a.vardi) { varildi = true; ses.soyle("Vardınız"); izleme.anonslar.push("Vardınız"); bitir(); return; }
+  if (a.vardi) { varildi = true; const v = ses.varis(tMs); if (v) izleme.anonslar.push(v); bitir(); return; }
   const m = rota.manevralar;
   const man = m[1 + (a.anonsIdx >= 0 ? a.anonsIdx : a.manevraIdx)];
   const m2 = a.ardindanIdx >= 0 ? m[1 + a.ardindanIdx] : null, m3 = a.ardindan2Idx >= 0 ? m[1 + a.ardindan2Idx] : null;
-  if (a.anons && man) { const t = anonsMetni(a.anons, a.manevraKalanM, man.tur, man.sokak, m2?.tur ?? null, m3?.tur ?? null); izleme.anonslar.push(t); ses.soyle(t); }
+  // Metin, ayrıntı süzgeci, tekrar önleme ve öncelikli kuyruk ortak core motorunda (PwaAnons).
+  if (a.anons && man) { const t = ses.manevra(a.anons, a.manevraKalanM, a.anonsIdx >= 0 ? a.anonsIdx : a.manevraIdx, man, m2, m3, tMs); if (t) izleme.anonslar.push(t); }
 }
 function bitir() {
   $("manevra").hidden = true; $("varis").hidden = false;
@@ -112,10 +201,8 @@ function benzetim() {
 }
 $("basla").onclick = () => {
   ses.kilitAc(); // iOS: konuşma yalnız dokunuştan sonra açılır
-  const latLon = new Float64Array(rota.nokta.flat());
-  const sonra = rota.manevralar.slice(1);
-  surus = new core.harita.core.PwaSurus(latLon, new Int32Array(sonra.map((x) => x.mesafeM)), sonra.map((x) => x.tur));
-  varildi = false; $("alt").hidden = true; $("varis").hidden = true;
+  surusKur(); baslangicOzeti();
+  $("alt").hidden = true; $("varis").hidden = true;
   if (param.has("benzetim") || !("geolocation" in navigator)) { benzetim(); return; }
   izleme.kaynak = "konum";
   izId = navigator.geolocation.watchPosition(
