@@ -1,5 +1,12 @@
 [
   {
+    "surum": "1.0.8",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "Güncelleme gelince uygulamanın boş açılması düzeltildi"
+    ]
+  },
+  {
     "surum": "1.0.7",
     "tarih": "2026-12-14",
     "maddeler": [
