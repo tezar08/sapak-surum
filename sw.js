@@ -1,6 +1,6 @@
 // Sapak service worker. SURUM ve KABUK kur.mjs tarafından doldurulur (içerik özeti): dosya değişince SW değişir,
 // tarayıcı yeni SW'yi kurar, eski önbellek silinir, sayfa controllerchange ile bir kez yenilenir.
-const SURUM = "0d858f9794f4";
+const SURUM = "8ed9eafa44ce";
 const KABUK = ["./","anons.js","app.js","ayar.js","geo.js","hata.js","index.html","manifest.webmanifest","mantik.js","simge/apple-touch-180.png","simge/maskable-512.png","simge/pwa-192.png","simge/pwa-512.png","stil.css","tomtom.js","vendor/core.js","vendor/maplibre-gl.css","vendor/maplibre-gl.js","veri.js"];
 const ONBELLEK = `sapak-${SURUM}`;
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(ONBELLEK).then((c) => c.addAll(KABUK)).then(() => self.skipWaiting())); });

@@ -8,9 +8,9 @@
   --vurgu:#4E6B00; --vurgu-ust:#FFFFFF; --uyari:#A84A00; --yol:#D3D6CC; color-scheme: light;
 }
 * { box-sizing: border-box; }
-html, body { margin:0; height:100%; background:var(--zemin); color:var(--yazi);
+html, body { margin:0; height:100%; height:100dvh; background:var(--zemin); color:var(--yazi);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-#harita { position:fixed; inset:0; }
+#harita { position:fixed; inset:0; height:100%; height:100dvh; }
 /* Yalnız üç yazı boyutu: 40 / 17 / 13 (Tema.kt Yazi) */
 .y1 { font-size:40px; line-height:40px; font-weight:700; }
 .y2 { font-size:17px; line-height:22px; font-weight:600; }
@@ -20,7 +20,7 @@ html, body { margin:0; height:100%; background:var(--zemin); color:var(--yazi);
   border-radius:16px; padding:16px; box-shadow:0 4px 16px rgb(0 0 0 / .25); z-index:2; }
 .panel[hidden] { display:none; }
 .ust { top:calc(env(safe-area-inset-top) + 12px); display:flex; gap:12px; align-items:center; }
-.alt { bottom:calc(env(safe-area-inset-bottom) + 12px); display:grid; gap:12px; }
+.alt { bottom:0; left:0; right:0; border-radius:16px 16px 0 0; padding-bottom:calc(env(safe-area-inset-bottom) + 16px); display:grid; gap:12px; }
 .orta { top:40%; text-align:center; }
 .ok { width:64px; height:64px; border-radius:12px; background:var(--vurgu); color:var(--vurgu-ust);
   display:grid; place-items:center; font-size:40px; font-weight:700; flex:none; }
@@ -34,7 +34,7 @@ html, body { margin:0; height:100%; background:var(--zemin); color:var(--yazi);
 #rotalar button[aria-checked="true"] { border-color:var(--vurgu); box-shadow:inset 0 0 0 1px var(--vurgu); }
 .maplibregl-ctrl-attrib { font-size:11px; }
 /* OSM/OpenFreeMap atfı panelin altında kalmasın (lisans gereği görünür): alt panel yüksekliği kadar yukarı. */
-.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom:calc(env(safe-area-inset-bottom) + var(--alt-h, 0px)); }
+.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom:max(env(safe-area-inset-bottom), var(--alt-h, 0px)); }
 /* Arama + ayarlar (yeni tasarım değil: mevcut token ve 48px hedef) */
 #aramaKutu { display:grid; gap:8px; }
 #ara, #ayrinti { min-height:48px; padding:0 12px; border-radius:12px; border:1px solid var(--cizgi); background:var(--zemin); color:var(--yazi); font:inherit; font-size:17px; width:100%; }
