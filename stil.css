@@ -320,7 +320,7 @@ svg.gl{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke
 .dip{padding:6px 20px 12px;font-size:14px;color:var(--yazi-2)}
 .kaydir .not{display:flex;gap:8px;align-items:center;margin:20px 16px 0;font-size:14px;color:var(--yazi-2)}
 .kaydir .not svg.gl{width:18px;height:18px}
-.kisa-ikili{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kisa-ikili{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 .kisa-ikili .kart{padding:14px 16px;gap:8px;min-height:112px;justify-content:space-between}
 .kisa-ikili button.kart{width:100%}
 @media (prefers-reduced-motion:reduce){button,.salter,.salter .topuz{transition:none}button:active,.sk-b:active,.salter:active,.sd:active,.seg button:active,.dug:active{transform:none}}
@@ -334,5 +334,5 @@ svg.gl{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke
 #yenilik .yk{width:100%;max-height:80%;overflow-y:auto;padding:22px 20px calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:var(--r-cubuk) var(--r-cubuk) 0 0;background:var(--p-kati);border:var(--p-kenar);box-shadow:var(--p-golge);color:var(--yazi);display:flex;flex-direction:column;gap:14px}
 #yenilik h2{margin:0;font-size:22px;font-weight:700}
 #yenilik ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:22px}
-.puck{pointer-events:none}.puck svg{display:block;filter:var(--p-ok-golge)}
+.park-isaret{pointer-events:none}.park-isaret .kat{display:grid;place-items:center}.puck{pointer-events:none}.puck svg{display:block;filter:var(--p-ok-golge)}
 :root{--puck-kenar:var(--beyaz)}[data-tema=koyu]{--puck-kenar:var(--koyu)}

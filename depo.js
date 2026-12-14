@@ -1,7 +1,7 @@
 // Yerel veri (hesapsız, tek kaynak = localStorage). KISITLAR 2026-12-13: yalnız kullanıcının seçtiği hedefin adı+koordinatı (Ev/İş/son 10) saklanır;
 // arama yanıtı, liste ve adres alanları saklanmaz. Saf işlevler (DOM yok) birim testlenir.
 export const SON_SAYI = 10;
-export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", sesTur: "noral", sesAd: "", erken: false, duzey: 100, hiz: 1, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, takipS: 10, ekranAcik: true };
+export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", sesTur: "noral", sesAd: "", erken: false, duzey: 100, hiz: 1, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, takipS: 10, ekranAcik: true, trafik: false };
 
 export function oku(ls, k, v) { try { const s = ls.getItem(k); return s == null ? v : JSON.parse(s); } catch { return v; } }
 export function yaz(ls, k, v) { try { ls.setItem(k, JSON.stringify(v)); } catch { /* depolama dolu/kapalı: ayar bu oturumda kalır */ } }
@@ -31,6 +31,8 @@ export function sonEkle(liste, yer, t) {
 /** Silinen satır(lar)ı geri koy (Geri al): i konumuna, en çok SON_SAYI, tekrar yok. */
 export const geriKoy = (liste, yerler, i) => { const k = new Set(liste.map(anah)); const ek = yerler.filter((y) => !k.has(anah(y))); return [...liste.slice(0, i), ...ek, ...liste.slice(i)].slice(0, SON_SAYI); };
 export const KAYIT_SAYI = 20;
+/** Park ettiğim yer (tek kayıt, kullanıcının kendi konumu): ad+koordinat+zaman; geçersiz koordinat → null (eski kayıt korunur). */
+export const parkYer = (lat, lon, t) => (Number.isFinite(lat) && Number.isFinite(lon) ? { ad: "Park ettiğim yer", lat, lon, t } : null);
 /** Kayıtlı yer: varsa çıkar, yoksa başa ekle (kullanıcının kendi seçimi; yalnız ad+koordinat). */
 export function kayitDegistir(liste, y) {
   const var_ = liste.some((x) => anah(x) === anah(y));

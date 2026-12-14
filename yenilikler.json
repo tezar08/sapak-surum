@@ -1,5 +1,14 @@
 [
   {
+    "surum": "1.0.13",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "Park ettiğin yer kaydediliyor: Yerler'den yürüyerek arabana dön",
+      "Ayarlar › Harita'dan trafik yoğunluğunu haritada aç",
+      "Telefonu kilitleyip açınca yol tarifi kaldığı yerden toparlanıyor"
+    ]
+  },
+  {
     "surum": "1.0.12",
     "tarih": "2026-12-14",
     "maddeler": [
