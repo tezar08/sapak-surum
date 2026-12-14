@@ -1,5 +1,16 @@
 [
   {
+    "surum": "1.0.5",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "Haritada yerler artık simgeli: akaryakıt, durak, eczane, market…",
+      "Yer adları simgenin yanında, okunaklı ve üst üste binmeden",
+      "Rotanın üstünde yer simgesi yok; yol kenarı duraklar görünür",
+      "Varış kartı sade: büyük başlık, varış saati, yol süresi, mesafe",
+      "Varınca kalan rota soluk görünür"
+    ]
+  },
+  {
     "surum": "1.0.4",
     "tarih": "2026-12-14",
     "maddeler": [

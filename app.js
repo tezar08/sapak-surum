@@ -11,6 +11,7 @@ import { cizgiVeri, cokCizgiVeri, kullaniciJesti, kumulatif, noktaIndeksi, gecer
 import { rotalariCoz } from "./tomtom.js";
 import { aramaKur } from "./araekran.js";
 import { ayarYukle, ayarKaydet, ayrintiDuzeyi, oku, yaz, sonEkle, kayitDegistir, istatistikEkle, ayAnahtari, yenilikGoster, gorulenSurum } from "./depo.js";
+import * as poi from "./poi.js";
 import { sahneUygula, sahneUret, bina3bAc, SAHNE_MIN_ZOOM } from "./sahne.js";
 import { ayarlarHtml, profilHtml, yerlerHtml, sekmeSimge, e } from "./sayfalar.js";
 
@@ -57,6 +58,8 @@ let rota = GERCEK ? null : ORNEK_ROTALAR[0], liste = [], surus = null, varildi =
 const harita = new maplibregl.Map({ container: "harita", style: STIL, center: [29.017, 41.033], zoom: 13.5, attributionControl: false });
 // Atıf (OSM lisansı): sol altta küçük soluk metin; dokununca tam atıf açılır/kapanır.
 izleme.gorunum = () => ({ z: harita.getZoom(), pitch: harita.getPitch(), bearing: harita.getBearing() });
+izleme.katmanlar = () => harita.getStyle().layers.map((l) => l.id); // test: katman sırası (rota POI altında)
+izleme.rotaOpaklik = () => ["rota", "rota-kenar"].map((id) => harita.getPaintProperty(id, "line-opacity")); // test: varışta 0,25
 izleme.katman = (id) => harita.getLayoutProperty(id, "visibility") ?? "visible"; // test: çizgi katmanı görünürlüğü // test: açılış görünümü (konum içermez)
 function rotaYaz(nokta) { izleme.rotaIlk = nokta?.[0] ?? null; const v = cizgiVeri(nokta); izleme.rotaOge = v.features.length; harita.getSource("rota")?.setData(v); }
 const altYaz = () => harita.getSource("alt")?.setData(cokCizgiVeri(liste.filter((r) => r !== rota).map((r) => r.nokta)));
@@ -71,6 +74,7 @@ function noktaResmi(ad, r, dolgu, halka, hw) {
   harita.addImage(ad, g.getImageData(0, 0, n, n), { pixelRatio: 2 });
 }
 function katmanlar() {
+  const ekle = (l) => harita.addLayer(l, harita.getLayer(poi.ROTA_ALTI) ? poi.ROTA_ALTI : undefined); // çizgiler POI sembollerinin altında
   const cizgi = { "line-cap": "round", "line-join": "round" };
   harita.addSource("alt", { type: "geojson", data: cokCizgiVeri(liste.filter((r) => r !== rota).map((r) => r.nokta)) });
   harita.addSource("rota", { type: "geojson", data: cizgiVeri(rota?.nokta) });
@@ -78,20 +82,20 @@ function katmanlar() {
   const boyut = ["interpolate", ["linear"], ["zoom"], 14, 0.7, 17, 1, 19, 1.25];
   const sembol = { "symbol-placement": "line", "symbol-spacing": 13, "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-pitch-alignment": "map", "icon-rotation-alignment": "map", "icon-size": boyut };
   const sol = { "line-opacity-transition": { duration: 200 } };
-  harita.addLayer({ id: "alt-kenar", type: "line", source: "alt", layout: cizgi, paint: { "line-color": renk("--p-gri-kenar"), "line-width": genis(11), ...sol } });
-  harita.addLayer({ id: "alt", type: "line", source: "alt", layout: cizgi, paint: { "line-color": renk("--p-gri-rota"), "line-width": genis(5.5), ...sol } });
-  harita.addLayer({ id: "alt-nokta", type: "symbol", source: "alt", layout: { ...sembol, "icon-image": "alt-nokta" }, paint: { "icon-opacity-transition": { duration: 200 } } });
-  harita.addLayer({ id: "rota-hale", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota-golge"), "line-width": genis(22), "line-opacity": 0.35, "line-blur": 8 } });
-  harita.addLayer({ id: "rota-kenar", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota-kenar"), "line-width": genis(16) } });
-  harita.addLayer({ id: "rota", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota"), "line-width": genis(10) } });
-  harita.addLayer({ id: "rota-orta", type: "line", source: "rota", layout: { "line-cap": "butt", "line-join": "round" }, paint: { "line-color": renk("--puck-kenar"), "line-width": 1.6, "line-dasharray": [3, 3] } });
-  harita.addLayer({ id: "rota-serit", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota"), "line-width": 6, "line-opacity": 0.18 } });
-  harita.addLayer({ id: "rota-nokta", type: "symbol", source: "rota", layout: { ...sembol, "icon-image": "yaya-nokta" } });
+  ekle({ id: "alt-kenar", type: "line", source: "alt", layout: cizgi, paint: { "line-color": renk("--p-gri-kenar"), "line-width": genis(11), ...sol } });
+  ekle({ id: "alt", type: "line", source: "alt", layout: cizgi, paint: { "line-color": renk("--p-gri-rota"), "line-width": genis(5.5), ...sol } });
+  ekle({ id: "alt-nokta", type: "symbol", source: "alt", layout: { ...sembol, "icon-image": "alt-nokta" }, paint: { "icon-opacity-transition": { duration: 200 } } });
+  ekle({ id: "rota-hale", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota-golge"), "line-width": genis(22), "line-opacity": 0.35, "line-blur": 8 } });
+  ekle({ id: "rota-kenar", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota-kenar"), "line-width": genis(16) } });
+  ekle({ id: "rota", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota"), "line-width": genis(10) } });
+  ekle({ id: "rota-orta", type: "line", source: "rota", layout: { "line-cap": "butt", "line-join": "round" }, paint: { "line-color": renk("--puck-kenar"), "line-width": 1.6, "line-dasharray": [3, 3] } });
+  ekle({ id: "rota-serit", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota"), "line-width": 6, "line-opacity": 0.18 } });
+  ekle({ id: "rota-nokta", type: "symbol", source: "rota", layout: { ...sembol, "icon-image": "yaya-nokta" } });
   harita.addSource("dogruluk", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  harita.addLayer({ id: "dogruluk", type: "circle", source: "dogruluk", paint: { "circle-color": renk("--p-vurgu"), "circle-opacity": 0, "circle-stroke-color": renk("--p-vurgu"), "circle-stroke-width": 1, "circle-stroke-opacity": 0, "circle-opacity-transition": { duration: 300 }, "circle-stroke-opacity-transition": { duration: 300 }, "circle-pitch-alignment": "map", "circle-radius": 0 } });
+  ekle({ id: "dogruluk", type: "circle", source: "dogruluk", paint: { "circle-color": renk("--p-vurgu"), "circle-opacity": 0, "circle-stroke-color": renk("--p-vurgu"), "circle-stroke-width": 1, "circle-stroke-opacity": 0, "circle-opacity-transition": { duration: 300 }, "circle-stroke-opacity-transition": { duration: 300 }, "circle-pitch-alignment": "map", "circle-radius": 0 } });
   harita.addSource("ara-cember", { type: "geojson", data: { type: "FeatureCollection", features: [] } }); // kategori haritası: 'yakında yok' yarıçap çemberi
-  harita.addLayer({ id: "ara-cember-dolgu", type: "fill", source: "ara-cember", paint: { "fill-color": renk("--p-vurgu"), "fill-opacity": 0.08 } });
-  harita.addLayer({ id: "ara-cember-cizgi", type: "line", source: "ara-cember", paint: { "line-color": renk("--p-yazi"), "line-width": 2, "line-dasharray": [2, 2], "line-opacity": 0.6 } });
+  ekle({ id: "ara-cember-dolgu", type: "fill", source: "ara-cember", paint: { "fill-color": renk("--p-vurgu"), "fill-opacity": 0.08 } });
+  ekle({ id: "ara-cember-cizgi", type: "line", source: "ara-cember", paint: { "line-color": renk("--p-yazi"), "line-width": 2, "line-dasharray": [2, 2], "line-opacity": 0.6 } });
   yuruyusCizgisi();
   izleme.rotaCizildi = true; izleme.rotaOge = rota ? 1 : 0; dogrulukCiz();
 }
@@ -113,7 +117,15 @@ function dogrulukYaz(lat, lon, m) {
 }
 // Sahne (palet, 3B bina, ağaç, ışık) önce, rota katmanları üstüne; tema değişince stil yeniden yüklenir ve ikisi de yeniden eklenir.
 let sahneMerkez = null;
-harita.on("style.load", () => { sahneUygula(harita, haritaStil === "koyu", ayar.bina3b); sahneMerkez = null; katmanlar(); });
+let poiEngel = null, stilSayac = 0;
+harita.on("style.load", async () => {
+  const n = ++stilSayac; sahneUygula(harita, haritaStil === "koyu", ayar.bina3b); sahneMerkez = null; poiEngel = null;
+  try { await poi.kur(harita, { taslak: "A", glif: await poi.glifOku(), surus: true }); } catch (e) { izleme.poiHata = String(e); } // POI düşse de rota çizilir
+  if (n !== stilSayac) return; // tema/stil bu arada yeniden yüklendi: yenisi kuracak
+  katmanlar();
+  try { poiEngel = poi.engelKur(harita, { rotaKaynak: "rota" }); if (puckSon) poiEngel.puck(puckSon); } catch (e) { izleme.poiHata = String(e); }
+  if (!$("varis").hidden) rotaSoluk(true);
+});
 harita.on("load", () => { izleme.haritaHazir = true; sigdir(); });
 // Ağaç/pencere verisi yalnız z>=15'te ve kadraj ~150 m kayınca üretilir (performans).
 harita.on("idle", () => {
@@ -140,6 +152,8 @@ function yuruyusCizgisi() {
   harita.setPaintProperty("rota-kenar", "line-width", genis(b ? 12 : 16));
   harita.setPaintProperty("rota", "line-width", genis(b ? 8 : 10));
 }
+// Varışta kalan rota soluklaşır (0,25); yeni sürüşte ve Bitir'de geri gelir.
+const rotaSoluk = (s) => ["rota", "rota-kenar"].forEach((id) => harita.getLayer(id) && harita.setPaintProperty(id, "line-opacity", s ? 0.25 : 1));
 const altOpaklik = (o) => { harita.getLayer("alt") && [["alt-kenar", "line-opacity"], ["alt", "line-opacity"], ["alt-nokta", "icon-opacity"]].forEach(([id, p]) => harita.setPaintProperty(id, p, o)); };
 
 // --- Rota seçimi: süre balonları (haritada), alt sayfa ---
@@ -342,13 +356,13 @@ const PUCK_SVG = {
   arac: (px) => `<svg width="${Math.round((80 * px) / 54)}" height="${Math.round((80 * px) / 54)}" viewBox="-40 -40 80 80"><defs><filter id="pk-parla" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter><radialGradient id="pk-ton" cx=".38" cy=".3" r=".8" fx=".32" fy=".24"><stop offset="0" style="stop-color:var(--p-vurgu-ac)"/><stop offset=".55" style="stop-color:var(--p-vurgu)"/><stop offset="1" style="stop-color:var(--p-vurgu-koyu)"/></radialGradient></defs><circle r="30" fill="var(--p-vurgu)" opacity=".5" filter="url(#pk-parla)"/><circle r="27" fill="url(#pk-ton)" stroke="var(--puck-kenar)" stroke-width="3"/><path d="M0 -14 L12 12 L0 6 L-12 12Z" fill="var(--p-vurgu-uzeri)" stroke="var(--p-vurgu-uzeri)" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
   yaya: '<svg width="120" height="120" viewBox="-60 -60 120 120"><defs><radialGradient id="pk-koni" cx="0" cy="0" r="56" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--p-vurgu);stop-opacity:.55"/><stop offset=".7" style="stop-color:var(--p-vurgu);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--p-vurgu);stop-opacity:.06"/></radialGradient></defs><path d="M0 0 L-28 -48.5 A56 56 0 0 1 28 -48.5Z" fill="url(#pk-koni)" stroke="var(--p-vurgu)" stroke-opacity=".55" stroke-width="1.5" stroke-linejoin="round"/><circle r="11" fill="var(--p-vurgu)" stroke="var(--puck-kenar)" stroke-width="3.5"/></svg>',
 };
-let puck = null, puckTip = null, puckRot = 0;
+let puck = null, puckTip = null, puckRot = 0, puckSon = null;
 function puckYaz(k, rot = 0) {
   const tip = mod === "surus" && surus ? (aktifMod === "pedestrian" ? "yaya" : "arac") : "disk", px = tip === "arac" && aktifMod === "bicycle" ? 46 : 54;
   if (!puck) { const el = document.createElement("div"); el.className = "puck"; puck = new maplibregl.Marker({ element: el, rotationAlignment: "map", pitchAlignment: "viewport" }).setLngLat([k[1], k[0]]).addTo(harita); }
   const anahtar = tip + px;
   if (puckTip !== anahtar) { puck.getElement().innerHTML = typeof PUCK_SVG[tip] === "function" ? PUCK_SVG[tip](px) : PUCK_SVG[tip]; puckTip = anahtar; puckPx = tip === "arac" ? px : 0; }
-  puckRot = tip === "disk" ? 0 : rot; puck.setLngLat([k[1], k[0]]).setRotation(puckRot);
+  puckRot = tip === "disk" ? 0 : rot; puck.setLngLat([k[1], k[0]]).setRotation(puckRot); puckSon = [k[1], k[0]]; poiEngel?.puck(puckSon); // görünmez engel: POI puck kutusuna girmez
   izleme.puckKonum = k;
 }
 let puckPx = 0;
@@ -440,14 +454,14 @@ function bitir() {
   clearInterval(zamanlayici); if (izId != null) navigator.geolocation.clearWatch(izId);
   ist = istatistikEkle(ist, toplamM / 1000, new Date()); yaz(ls, "sapak.ist", ist);
   ekranKilit(false); clearTimeout(takipZ);
-  $("varisAd").textContent = hedef?.ad ?? rota.manevralar.at(-1)?.sokak ?? ""; $("varisOzet").textContent = `Varış ${saatYazi(Date.now())} · ${sureYazi((Date.now() - surusT0) / 1000)} · ${kmYazi(toplamM)}`;
-  $("varis").hidden = false; surusUstuGizle();
+  $("varisAd").textContent = hedef?.ad ?? rota.manevralar.at(-1)?.sokak ?? ""; $("varisAd").title = $("varisAd").textContent; $("vSaat").textContent = saatYazi(Date.now()); $("vSure").textContent = sureYazi((Date.now() - surusT0) / 1000); $("vKm").textContent = kmYazi(toplamM);
+  $("varis").hidden = false; rotaSoluk(true); surusUstuGizle();
   // Konum işareti kartın arkasında kalmasın: kart yüksekliği kadar alt pay.
   if (sonKonum) harita.easeTo({ center: [sonKonum[1], sonKonum[0]], padding: { top: 0, bottom: $("varis").offsetHeight + 24, left: 0, right: 0 }, duration: sureAz(500) });
 }
 // Bitir: kendiliğinden kapanma yok. Genel görünüm (pitch 0), rota temizlenir, açılış moduna dönülür (Başla yeniden görünmez).
 $("varisBitir").onclick = () => {
-  $("varis").hidden = true; surus = null; mod = "acilis"; rota = null; liste = []; hedef = null; rotaYaz(null); altYaz(); $("ara").value = "";
+  $("varis").hidden = true; rotaSoluk(false); surus = null; mod = "acilis"; rota = null; liste = []; hedef = null; rotaYaz(null); altYaz(); $("ara").value = "";
   harita.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
   if (sonKonum) { puckYaz(sonKonum); harita.easeTo({ center: [sonKonum[1], sonKonum[0]], zoom: 15, pitch: 0, bearing: 0, duration: sureAz(600) }); } else harita.easeTo({ pitch: 0, bearing: 0, duration: sureAz(600) });
   ekranGoster();
@@ -476,7 +490,7 @@ $("basla").onclick = () => {
   ses.kilitAc(); // iOS: konuşma yalnız dokunuştan sonra açılır
   ses.onYukle(["Hedefe ulaştınız"]); // nöral: model ısınır, sabit cümle önceden üretilir (bellek)
   surusKur(); baslangicOzeti();
-  mod = "surus"; sayfa = null; $("varis").hidden = true; ekranGoster();
+  mod = "surus"; sayfa = null; $("varis").hidden = true; rotaSoluk(false); ekranGoster();
   $("manevra").hidden = true; $("serit").hidden = true; $("ilerI").style.width = "0"; $("ilerOk").style.left = "0"; sinirKum = null; sonUyariMs = null; rozetYaz(null, NaN);
   sonKonum = null; sonYon = rotaYonu(rota.nokta, 0); izleme.hedefYon = sonYon; sonHiz = 0; sonOrnekT = null; kademe = 0; yakinSon = false; altOpaklik(0);
   puckYaz(rota.nokta[0], sonYon);

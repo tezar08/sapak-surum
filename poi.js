@@ -1,0 +1,142 @@
+// Sapak POI + engel katmanları (FIRÇA tur 2 taslağı: tasarim/taslaklar/harita-stil-2026-12-14/stil-yamasi.js; Taslak A).
+// MapLibre yerleşim kuralı: çakışmaya yalnız symbol katmanı girer; üstteki symbol önce yerleşir. Rota/puck için POI katmanlarının ÜSTÜNE görünmez "engel" sembolleri konur
+// (icon-allow-overlap:true + icon-ignore-placement:false) → altındaki POI dairesi/etiketi rotaya ya da puck kutusuna girmez, başka yöne kaçar ya da çizilmez.
+// Renk yalnız token (kat.css: --kat-<aile>-zemin/-glif, --kat-halka, --kat-etiket*). Glifler simge/kategori.svg sprite'ından okunur (tek kaynak).
+const ROTA_ALTI = "poi-sapak";
+  // OpenMapTiles poi: önce subclass, sonra class; ilk eşleşen kazanır (KATEGORI-ESLEME.md sprite id'leri aynen).
+  const ALT = [
+    [['supermarket', 'convenience', 'greengrocer'], 'k-market'],
+    [['bus_stop', 'bus_station', 'tram_stop', 'platform'], 'k-durak'],
+    [['charging_station'], 'k-sarj'], [['parking', 'parking_entrance'], 'k-otopark'], [['car_wash', 'car_repair'], 'k-servis'],
+    [['station', 'subway', 'halt', 'subway_entrance', 'train_station'], 'k-tren'], [['ferry_terminal'], 'k-iskele'],
+    [['atm'], 'k-atm'], [['mall', 'department_store'], 'k-avm'], [['doctors', 'clinic'], 'k-hastane'], [['chemist'], 'k-eczane'],
+    [['mosque', 'church', 'synagogue'], 'k-ibadet'], [['police', 'courthouse', 'townhall'], 'k-resmi'],
+  ];
+  const SINIF = [
+    [['fuel'], 'k-akaryakit'], [['hospital'], 'k-hastane'], [['pharmacy'], 'k-eczane'], [['bus'], 'k-durak'],
+    [['railway'], 'k-tren'], [['harbor', 'ferry_terminal'], 'k-iskele'], [['aerodrome', 'airport'], 'k-havalimani'],
+    [['restaurant', 'fast_food', 'food_court'], 'k-yemek'], [['cafe', 'bar', 'beer', 'ice_cream'], 'k-kafe'],
+    [['grocery', 'alcohol_shop', 'bakery'], 'k-market'], [['shop', 'clothing_store'], 'k-avm'], [['car'], 'k-servis'],
+    [['bank'], 'k-banka'], [['school', 'college', 'kindergarten'], 'k-okul'], [['place_of_worship'], 'k-ibadet'],
+    [['lodging'], 'k-otel'], [['town_hall', 'police', 'post', 'fire_station'], 'k-resmi'], [['park', 'garden', 'playground'], 'k-park'],
+    [['beach'], 'k-sahil'],
+  ];
+  const AILE = { 'k-akaryakit': 'arac', 'k-sarj': 'arac', 'k-otopark': 'arac', 'k-servis': 'arac', 'k-yemek': 'yeme', 'k-kafe': 'yeme',
+    'k-market': 'alisveris', 'k-avm': 'alisveris', 'k-hastane': 'saglik', 'k-eczane': 'saglik', 'k-banka': 'hizmet', 'k-atm': 'hizmet',
+    'k-okul': 'hizmet', 'k-ibadet': 'hizmet', 'k-otel': 'hizmet', 'k-resmi': 'hizmet', 'k-durak': 'ulasim', 'k-tren': 'ulasim',
+    'k-iskele': 'ulasim', 'k-havalimani': 'ulasim', 'k-park': 'doga', 'k-sahil': 'doga', 'k-yer': 'yer' };
+  // Öncelik (küçük = önce yerleşir, çakışmada kazanır). Sürücü için önce: hastane, durak, akaryakıt.
+  const ONCELIK = { 'k-hastane': 1, 'k-durak': 2, 'k-akaryakit': 3, 'k-tren': 4, 'k-iskele': 4, 'k-eczane': 5, 'k-sarj': 6, 'k-otopark': 7 };
+  const oncelik = (s) => ONCELIK[s] || (s === 'k-yer' ? 30 : 15);
+  // Taslak A: etiket önce simgenin SAĞINDA (MapLibre çapa adı metnin kendi noktasıdır: 'left' = metin sol kenarı simgede = metin sağda),
+  // sığmazsa solda, üstte, altta. Taslak B: önce ALTTA, sonra üstte, sağda, solda. İkisinde de nötr etiket, kırpılma yerine yer değiştirme.
+  const CAPA = { A: ['left', 'right', 'top', 'bottom'], B: ['top', 'bottom', 'left', 'right'] };
+  const BOY = { A: [['', 24], ['-b', 30]], B: [['', 22], ['-b', 30]] };
+  let YER_ADI; // liberty yer adı katmanı (label_*/place*): POI ve engeller bunun altına girer, yer adları en üstte kalır
+
+  // Glifler simge/kategori.svg (arama ekranıyla aynı sprite): her <symbol> → { id: "<g ...>iç</g>" }; ham veri dosyası tutulmaz.
+  async function glifOku(url = "simge/kategori.svg") {
+    const dok = new DOMParser().parseFromString(await (await fetch(url)).text(), "image/svg+xml"), sonuc = {};
+    for (const s of dok.querySelectorAll("symbol")) sonuc[s.id] = `<g fill="currentColor" fill-rule="evenodd">${s.innerHTML}</g>`;
+    return sonuc;
+  }
+
+  function sprite(p) {
+    for (const [l, s] of ALT) if (l.includes(p.subclass)) return s;
+    for (const [l, s] of SINIF) if (l.includes(p.class)) return s;
+    return 'k-yer';
+  }
+  // Durak tekilleştirme: aynı ad + aynı sprite, <= esikM metre → tek nokta. Tur 2: ORTA nokta değil İLK gerçek durak konumu (orta nokta yolun iki yakası arasında = yolun içine düşüyordu).
+  function tekil(ozellikler, esikM = 160) {
+    const kume = [];
+    for (const f of ozellikler) {
+      const [x, y] = f.geometry.coordinates, s = f.properties.s, ad = f.properties.ad;
+      const kx = 111320 * Math.cos((y * Math.PI) / 180), ky = 111320;
+      const k = kume.find((c) => c.s === s && c.ad === ad && Math.hypot((c.x - x) * kx, (c.y - y) * ky) <= esikM);
+      if (k) k.n++; else kume.push({ s, ad, x, y, n: 1, p: f.properties });
+    }
+    return kume.map((c) => ({ type: 'Feature', properties: c.p, geometry: { type: 'Point', coordinates: [c.x, c.y] } }));
+  }
+  const tok = (ad) => getComputedStyle(document.documentElement).getPropertyValue(ad).trim();
+  function karis(a, b, t) { // token iki rengini oranla karıştırır; yeni renk uydurmaz
+    const c = document.createElement('canvas').getContext('2d'), h = (v) => { c.fillStyle = v; const s = c.fillStyle; return [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)); };
+    const A = h(a), B = h(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')';
+  }
+  // Sprite: dolu glif + üstten ışık gradyanlı aile dairesi + beyaz halka + yumuşak gölge (KISITLAR:51). 2x çözünürlük.
+  function resim(id, ic, cap) {
+    const a = AILE[id], z = tok('--kat-' + a + '-zemin'), gl = tok('--kat-' + a + '-glif'), hal = tok('--kat-halka');
+    const ust = karis(z, tok('--kat-isik'), 0.22), alt = karis(z, tok('--kat-karanlik'), 0.12);
+    const W = cap + 8, r = cap / 2, c = W / 2, gs = cap * 0.56, o = c - gs / 2;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * 2}" height="${W * 2}" viewBox="0 0 ${W} ${W}">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ust}"/><stop offset="1" stop-color="${alt}"/></linearGradient>
+<filter id="f" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter></defs>
+<circle cx="${c}" cy="${c + 1.2}" r="${r}" fill="${tok('--kat-karanlik')}" opacity=".32" filter="url(#f)"/>
+<circle cx="${c}" cy="${c}" r="${r - 0.9}" fill="url(#g)" stroke="${hal}" stroke-width="1.8"/>
+<svg x="${o}" y="${o}" width="${gs}" height="${gs}" viewBox="0 0 24 24" color="${gl}" style="color:${gl}">${ic}</svg></svg>`;
+    return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+  }
+
+  async function kur(m, { taslak = 'A', glif, kaynakKatman = 'poi', surus = true } = {}) {
+    const T = taslak === 'B' ? 'B' : 'A';
+    for (const [id, ic] of Object.entries(glif)) {
+      if (!AILE[id]) continue; // arama-only glifler (sokak, adres, konut, bölge) haritada yok
+      for (const [ek, cap] of BOY[T]) { const im = await resim(id, ic, cap); if (im && !m.hasImage(id + ek)) m.addImage(id + ek, im, { pixelRatio: 2 }); }
+    }
+    if (!m.hasImage('engel-bos')) m.addImage('engel-bos', { width: 2, height: 2, data: new Uint8Array(16) }); // tam saydam 2x2
+    for (const l of m.getStyle().layers) {
+      if (/^poi_/.test(l.id)) m.setLayoutProperty(l.id, 'visibility', 'none');
+      // highway shield tekrarı (MİMAR §4.5: "1. Çevre Yolu" 4 kez): çapa aralığı en az 400 px
+      if (l.type === 'symbol' && /shield/.test(l.id)) m.setLayoutProperty(l.id, 'symbol-spacing', Math.max(400, m.getLayoutProperty(l.id, 'symbol-spacing') || 0));
+    }
+    m.addSource('poi-sapak', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    YER_ADI = m.getStyle().layers.find((l) => /^(label_|place)/.test(l.id))?.id;
+    // Nötr etiket (MİMAR düzeltme 1): açık --murekkep + beyaz hale, koyu --yazi + siyah hale (ek.css --kat-etiket*), hale 2,5. Aile rengi yalnız dairede.
+    const yazi = tok('--kat-etiket'), hale = tok('--kat-etiket-hale');
+    // Üç katman, zoom eşiği minzoom ile: öncelikli z14.5 · olağan z16 · adsız/yer z17. Sürüşte (surus) etiket zorunlu: text-optional false →
+    // etiketi yerleşemeyen POI'nin dairesi de çizilmez (MİMAR düzeltme 4). Gezinmede eski davranış (etiket isteğe bağlı, zoomla açılır).
+    const KAT = [[ROTA_ALTI, 14.5, ['<', ['get', 'o'], 10], 15, 1.55], [ROTA_ALTI + '-olagan', 16, ['all', ['>=', ['get', 'o'], 10], ['<', ['get', 'o'], 30]], 16.5, 1.35], [ROTA_ALTI + '-yer', 17, ['>=', ['get', 'o'], 30], 17.5, 1.35]];
+    for (const [id, mz, filtre, etiketZ, ofs] of KAT) m.addLayer({ id, type: 'symbol', source: 'poi-sapak', minzoom: mz, filter: filtre,
+      layout: {
+        'symbol-sort-key': ['get', 'o'], 'symbol-z-order': 'auto',
+        'icon-image': id === ROTA_ALTI ? ['concat', ['get', 's'], '-b'] : ['get', 's'],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.8, 16, 1], 'icon-padding': 4, 'icon-allow-overlap': false, 'icon-optional': false,
+        'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport',
+        'text-field': surus ? ['get', 'ad'] : ['step', ['zoom'], '', etiketZ, ['get', 'ad']],
+        'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 12.5, 17, 14],
+        'text-variable-anchor': CAPA[T], 'text-radial-offset': ofs, 'text-justify': 'auto', 'text-max-width': 8, 'text-optional': !surus,
+        'text-padding': 2, 'text-letter-spacing': 0.01, 'text-pitch-alignment': 'viewport',
+      },
+      paint: { 'text-color': yazi, 'text-halo-color': hale, 'text-halo-width': 2.5, 'text-halo-blur': 0 },
+    }, YER_ADI);
+    const yenile = () => {
+      const ham = m.querySourceFeatures('openmaptiles', { sourceLayer: kaynakKatman }).filter((f) => f.geometry.type === 'Point' && (f.properties.name || f.properties['name:tr']));
+      const f = ham.map((x) => { const s = sprite(x.properties); return { type: 'Feature', geometry: x.geometry,
+        properties: { s, a: AILE[s], ad: x.properties['name:tr'] || x.properties.name, o: oncelik(s) } }; });
+      m.getSource('poi-sapak')?.setData({ type: 'FeatureCollection', features: tekil(f) });
+    };
+    let zz; m.on('sourcedata', (e) => { if (e.sourceId === 'openmaptiles' && e.isSourceLoaded) { clearTimeout(zz); zz = setTimeout(yenile, 150); } });
+    yenile();
+    return { yenile };
+  }
+
+  // Görünmez engeller (MİMAR düzeltme 2). Hepsi POI katmanlarının ÜSTÜNDE (YER_ADI'nın hemen altı) → POI'den önce yerleşir.
+  // rotaPadPx: yalnız rota çizgisinin kendisi (STARK 2026-12-14: yol kenarındaki durak görünsün, rota üstü boş kalsın). puckYaricapPx: DOM puck 30 px → 15; kutu yarıçapı = 15 + 8.
+  function engelKur(m, { rotaKaynak = 'rota', rotaPadPx = 3, puckYaricapPx = 15, kenar = true } = {}) {
+    const ortak = { 'icon-image': 'engel-bos', 'icon-allow-overlap': true, 'icon-ignore-placement': false,
+      'icon-rotation-alignment': 'viewport', 'icon-pitch-alignment': 'viewport' };
+    const bos = { type: 'FeatureCollection', features: [] };
+    m.addLayer({ id: 'engel-rota', type: 'symbol', source: rotaKaynak, layout: { ...ortak, 'symbol-placement': 'line', 'symbol-spacing': 8, 'icon-padding': rotaPadPx } }, YER_ADI);
+    m.addSource('engel-puck', { type: 'geojson', data: bos });
+    m.addLayer({ id: 'engel-puck', type: 'symbol', source: 'engel-puck', layout: { ...ortak, 'icon-padding': puckYaricapPx + 8 - 1 } }, YER_ADI);
+    if (kenar) { // ekran kenarı: kenardan taşan etiket kırpılmak yerine öbür çapaya geçer ya da çizilmez (MİMAR düzeltme 3, "kırpılan 0")
+      m.addSource('engel-kenar', { type: 'geojson', data: bos });
+      m.addLayer({ id: 'engel-kenar', type: 'symbol', source: 'engel-kenar', layout: { ...ortak, 'symbol-placement': 'line', 'symbol-spacing': 6, 'icon-padding': 3 } }, YER_ADI);
+      const cerceve = () => { const c = m.getCanvas(), w = c.clientWidth - 1, h = c.clientHeight - 1, i = 1;
+        const k = [[i, i], [w, i], [w, h], [i, h], [i, i]].map((p) => m.unproject(p).toArray());
+        m.getSource('engel-kenar')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: k } }); };
+      let raf = 0; const kisik = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; cerceve(); }); }; // sürüşte 'move' + rAF kısma (kare başına en çok 1)
+      cerceve(); m.on('move', kisik); m.on('resize', kisik);
+    }
+    return { puck: (ll) => m.getSource('engel-puck')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: ll } }) };
+  }
+export { kur, engelKur, tekil, sprite, glifOku, ROTA_ALTI };

@@ -83,7 +83,9 @@
     <button class="ana" id="genel" aria-label="Rotaya genel bakış"><svg class="ic" width="26" height="26" viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><path d="M7.5 16.5c3-1 3-4.5 6-6s2.5-2 3-3"/></svg></button>
   </div>
 </section>
-<section id="varis" class="panel" hidden><div id="varisYazi">Hedefe ulaştınız</div><div id="varisAd"></div><div id="varisOzet"></div><button id="varisBitir" class="basla">Bitir</button></section>
+<section id="varis" class="panel" role="status" hidden><div class="va-bas"><span class="va-rozet" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div class="va-metin"><h2>Hedefe ulaştınız</h2><p id="varisAd"></p></div></div>
+  <dl class="va-oz"><div><dt>Varış</dt><dd id="vSaat"></dd></div><div><dt>Yol süresi</dt><dd id="vSure"></dd></div><div><dt>Mesafe</dt><dd id="vKm"></dd></div></dl>
+  <button id="varisBitir" class="basla" type="button">Bitir</button></section>
 
 <!-- SAYFALAR: Yerler / Profil / Ayarlar (sekme kapsülü üstte kalır) -->
 <main id="sayfa-ara" class="ekran ara" hidden></main>
