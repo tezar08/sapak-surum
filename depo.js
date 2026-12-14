@@ -45,6 +45,7 @@ export function istatistikEkle(ist, km, tarih) {
 export const ayAnahtari = (tarih) => `${tarih.getFullYear()}-${String(tarih.getMonth() + 1).padStart(2, "0")}`;
 /** "Bugün" / "Dün" / "3 gün önce" / "12 Aralık" (yerel takvim günü farkı). */
 export function goreceTarih(t, simdi, ayAdi = (d) => d.toLocaleDateString("tr-TR", { day: "numeric", month: "long" })) {
+  if (t == null || Number.isNaN(new Date(t).getTime())) return ""; // zamansız/bozuk kayıt: "Invalid Date" yazma
   const gun = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const fark = Math.round((gun(simdi) - gun(new Date(t))) / 864e5);
   if (fark <= 0) return "Bugün"; if (fark === 1) return "Dün"; if (fark < 7) return `${fark} gün önce`;

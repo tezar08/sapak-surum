@@ -1,5 +1,13 @@
 [
   {
+    "surum": "1.0.12",
+    "tarih": "2026-12-14",
+    "maddeler": [
+      "Arama ekranında Ev ve İş kısayolları küçük ekranlarda da görünüyor",
+      "Harita yazıları artık arama çubuğuna yapışmıyor"
+    ]
+  },
+  {
     "surum": "1.0.11",
     "tarih": "2026-12-14",
     "maddeler": [

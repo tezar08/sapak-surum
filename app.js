@@ -489,13 +489,13 @@ let zamanlayici = null, izId = null, sonOrnekMs = 0;
 function benzetim() {
   // Örnek iz: rota boyunca sabit hız; sanal saat her adımda 1 sn ilerler (hizlandir ile gerçek aralık kısalır).
   izleme.kaynak = "benzetim";
-  const hiz = Number(param.get("hiz")) || 14, hizlandir = Number(param.get("hizlandir")) || 1;
+  const hiz = Math.min(70, Number(param.get("hiz")) || 14), hizlandir = Number(param.get("hizlandir")) || 1;
   const toplam = uzunluk(rota.nokta);
   let yol = 0, t = performance.now();
   zamanlayici = setInterval(() => {
     t += 1000; yol = Math.min(toplam, yol + hiz);
     const p = rotadaKes(rota.nokta, yol).nokta;
-    ornek(p[0], p[1], 5, yol >= toplam ? 0 : hiz, t);
+    ornek(p[0], p[1], 5, yol >= toplam ? 0 : hiz, t); // hız ≤70 (çekirdek HIZ_MAX_MS üstünü sıçrama sayar); son örnek 0: çekirdek varışı hız<VARIS_HIZ_MS ister
   }, 1000 / hizlandir);
 }
 // Ekranı açık tut (Wake Lock): yalnız sürüşte ve ayar açıksa.
@@ -580,7 +580,9 @@ function ekranGoster() {
   $("arama").hidden = !ac; $("cipler").hidden = !ac;
   $("hedef").hidden = !ro; $("rotaPaneli").hidden = !ro; $("surusCubuk").hidden = !su;
   $("yigin").hidden = !su; $("konumum").hidden = s || su; // sürüşte pusula + ses; diğer ekranlarda Konumum
+  $("ust-ortu").hidden = !ac;
   const son = yerler.son[0]; $("cipSon").hidden = !son; if (son) $("cipSon").lastElementChild.textContent = son.ad.split(",")[0]; // çipte adres değil yalnız etiket (CSS kısaltır)
+  for (const [k, y, e] of [["cipEv", yerler.ev, "Ev"], ["cipIs", yerler.is, "İş"], ["cipSon", son, "Son hedef"]]) { const ad = y?.ad ? `${e}: ${y.ad}` : e; $(k).setAttribute("aria-label", ad); $(k).title = ad; } // metin kısalsa da tam ad
   $("sekme").hidden = !(ac || s); $("alt-ortu").hidden = $("sekme").hidden; $("sekme").dataset.aktif = sayfa || "harita"; sekmeCiz();
   $("hiz").hidden = !(su && ayar.hizGoster); if (!su) $("odakla").hidden = true;
   $("cipOrnek").hidden = GERCEK;

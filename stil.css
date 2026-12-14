@@ -119,6 +119,8 @@ button:disabled{cursor:default}
 /* alt: çipler + yüzen sekme kapsülü */
 #cipler{position:absolute;left:16px;right:72px;bottom:var(--kontrol-b);display:flex;gap:8px;padding:4px 0 0;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;-webkit-mask-image:linear-gradient(to right,black calc(100% - 16px),transparent);mask-image:linear-gradient(to right,black calc(100% - 16px),transparent);z-index:2}
 /* harita dibi örtüsü: etiketler çip/sekme arkasından sızmasın; kontrol alanı + 56 px, dokunmayı geçirir. Çip/sekme/Konumum örtünün üstünde (z>=2). */
+#ust-ortu{position:absolute;left:0;right:0;top:0;height:calc(var(--ust) + 12px + 56px + 13px);pointer-events:none;z-index:1;background:linear-gradient(to bottom,var(--panel-opak) 0,var(--panel-opak) calc(var(--ust) + 12px + 56px),transparent 100%)} /* küçük harita etiketi arama çubuğuna yapışmaz (alt-ortu eşi) */
+#ust-ortu[hidden]{display:none}
 #alt-ortu{position:absolute;left:0;right:0;bottom:0;height:calc(var(--kontrol-b) + 112px);pointer-events:none;z-index:1;background:linear-gradient(to top,var(--panel-opak) 0,var(--panel-opak) calc(var(--kontrol-b) + 64px),transparent 100%)} /* MİMAR 1.0.10: düz kısım çip üst kenarı +8 px; çip arasından canvas etiketi görünmez */
 /* MİMAR 1.0.10: arama açıkken konum noktası/rota balonu kartların üstüne çıkmasın; arama sonuç iğnesi (.pin) kalır */
 body:has(#sayfa-ara:not([hidden])) #harita .maplibregl-marker:not(.pin){visibility:hidden}

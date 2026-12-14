@@ -36,7 +36,7 @@ header.ara-ust{flex:none;display:flex;align-items:center;gap:10px;padding:calc(v
 .iskl .c i{display:block;height:12px;border-radius:6px;background:var(--seg-zemin)}
 .iskl .c i+i{width:60%}
 @keyframes nabiz{to{opacity:.55}}
-.cipler{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scroll-snap-type:x proximity;margin:0 -16px;padding:4px 16px 10px;scrollbar-width:none}
+.cipler{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 10px;padding-inline:16px;scroll-padding-inline:16px;scrollbar-width:none}.cipler>*{flex:0 0 auto}
 .cipler::-webkit-scrollbar,.kseridi::-webkit-scrollbar{display:none}
 .hc{flex:none;scroll-snap-align:start;display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 16px 0 12px;border-radius:var(--r-hap);background:var(--kart);border:var(--kart-kenar);box-shadow:var(--golge-k);font-size:15px;font-weight:700;color:var(--yazi)}
 .hc svg.gl{width:20px;height:20px;color:var(--karo-yazi)}
@@ -61,7 +61,7 @@ svg.gl.dolu{fill:currentColor;stroke-width:1.2}
 .geri-al{position:absolute;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;align-items:center;gap:12px;padding:4px 4px 4px 16px;border-radius:var(--r-hap);background:var(--yazi);color:var(--kart);box-shadow:var(--golge-k)}
 .geri-al .m{flex:1;min-width:0;font-size:15px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .geri-al .tmz{flex:none;color:var(--kart);text-decoration:underline;text-underline-offset:3px}
-@media (max-width:360px){#sayfa-ara.klavye-acik .cipler{display:none}#sayfa-ara.klavye-acik .ara-sat{min-height:60px}}
+@media (max-width:360px){#sayfa-ara.klavye-acik .ara-sat{min-height:60px}}
 /* ── kategori haritası: gerçek harita arkada, başlık ve yaprak üstte ── */
 #sayfa-ara.harita{background:none;background-color:transparent;pointer-events:none}
 #sayfa-ara.harita header,#sayfa-ara.harita .yaprak,#sayfa-ara.harita .geri-al{pointer-events:auto}
