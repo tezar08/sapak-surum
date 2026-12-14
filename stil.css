@@ -187,6 +187,9 @@ nav.sk{box-sizing:border-box;height:72px;border-radius:36px;padding:6px;display:
 #varis{left:16px;right:16px;top:40%;padding:20px;border-radius:var(--r-cubuk);background:var(--p-kati);text-align:center;font-size:28px;font-weight:700;color:var(--p-vurgu);z-index:5}
 /* MapLibre: atıf alt panelin üstünde kalır (lisans gereği görünür) */
 .maplibregl-ctrl-attrib{font-family:var(--font);font-size:11px}
+[data-tema=koyu] .maplibregl-ctrl-attrib{background:var(--panel2);color:var(--yazi2)}
+[data-tema=koyu] .maplibregl-ctrl-attrib a{color:var(--yazi2)}
+[data-tema=koyu] .maplibregl-ctrl-attrib-button{filter:invert(1)}
 .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:var(--alt-h,0px)}
 
 /* ===== P: Profil / Ayarlar / Yerler ===== */

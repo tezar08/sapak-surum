@@ -45,6 +45,8 @@ function temaUygula() {
 // --- Harita (MapLibre GL JS + OpenFreeMap, anahtarsız) ---
 let rota = GERCEK ? null : ORNEK_ROTALAR[0], liste = [], surus = null, varildi = false, toplamM = 0;
 const harita = new maplibregl.Map({ container: "harita", style: STIL, center: [29.017, 41.033], zoom: 13.5, attributionControl: { compact: true } });
+// MapLibre küçük atıf ilk yüklemede açık gelir ve çiplerin üstüne biner: kapalı (i) olarak başlat; dokununca açılır (OSM atıf rehberi küçük ekranda buna izin verir).
+harita.once("load", () => { const a = document.querySelector(".maplibregl-ctrl-attrib"); a?.classList.remove("maplibregl-compact-show"); a?.removeAttribute("open"); });
 izleme.gorunum = () => ({ z: harita.getZoom(), pitch: harita.getPitch() }); // test: açılış görünümü (konum içermez)
 function rotaYaz(nokta) { const v = cizgiVeri(nokta); izleme.rotaOge = v.features.length; harita.getSource("rota")?.setData(v); }
 const altYaz = () => harita.getSource("alt")?.setData(cokCizgiVeri(liste.filter((r) => r !== rota).map((r) => r.nokta)));
