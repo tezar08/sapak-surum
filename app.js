@@ -4,6 +4,7 @@ import { ORNEK_ROTALAR } from "./veri.js";
 import { Ses } from "./anons.js";
 import { rotadaKes, uzunluk } from "./geo.js";
 import { ARAC_URL } from "./ayar.js";
+import { cizgiVeri, kullaniciJesti } from "./mantik.js";
 import { rotalariCoz, sonuclariCoz } from "./tomtom.js";
 
 const GERCEK = !!ARAC_URL; // araç adresi varsa gerçek yol verisi; yoksa örnek veri modu
@@ -12,7 +13,7 @@ hataDinle();
 const $ = (id) => document.getElementById(id);
 const param = new URLSearchParams(location.search);
 const durum = (t) => { $("durum").textContent = t; };
-const izleme = { haritaHazir: false, rotaCizildi: false, ani: null, anonslar: [], kaynak: null, swKayitli: false, hatalar };
+const izleme = { haritaHazir: false, rotaCizildi: false, rotaOge: -1, takip: true, ani: null, anonslar: [], kaynak: null, swKayitli: false, hatalar };
 window.__sapak = izleme; // duman testinin okuduğu durum (konum/anahtar içermez)
 
 // --- Tema: Sistem / Açık / Koyu (Android ayar.Tema aynası) ---
@@ -29,30 +30,31 @@ function temaUygula() {
 }
 
 // --- Harita (MapLibre GL JS + OpenFreeMap, anahtarsız) ---
-let rota = ORNEK_ROTALAR[0], surus = null, varildi = false;
+let rota = GERCEK ? null : ORNEK_ROTALAR[0], surus = null, varildi = false;
 let haritaStil = null, harita = null;
 haritaStil = etkinTema();
 document.documentElement.dataset.tema = haritaStil;
 harita = new maplibregl.Map({ container: "harita", style: STIL[haritaStil], center: [29.017, 41.033], zoom: 13.5, attributionControl: { compact: true } });
-const cizgi = (n) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: n.map(([la, lo]) => [lo, la]) } });
+function rotaYaz(nokta) { const v = cizgiVeri(nokta); izleme.rotaOge = v.features.length; harita.getSource("rota")?.setData(v); }
 const nokta = ([la, lo]) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [lo, la] } });
 function katmanlar() {
-  harita.addSource("rota", { type: "geojson", data: cizgi(rota.nokta) });
+  harita.addSource("rota", { type: "geojson", data: cizgiVeri(rota?.nokta) });
   harita.addLayer({ id: "rota-kenar", type: "line", source: "rota", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": renk("--vurgu-ust"), "line-width": 10 } });
   harita.addLayer({ id: "rota", type: "line", source: "rota", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": renk("--vurgu"), "line-width": 6 } });
   harita.addSource("arac", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   harita.addLayer({ id: "arac", type: "circle", source: "arac", paint: { "circle-radius": 9, "circle-color": renk("--vurgu"), "circle-stroke-width": 3, "circle-stroke-color": renk("--vurgu-ust") } });
-  izleme.rotaCizildi = true;
+  izleme.rotaCizildi = true; izleme.rotaOge = rota ? 1 : 0;
 }
 harita.on("style.load", katmanlar); // tema değişince stil yeniden yüklenir, katmanlar yeniden eklenir
 harita.on("load", () => { izleme.haritaHazir = true; sigdir(); });
 function sigdir() {
+  if (!rota) return;
   const b = new maplibregl.LngLatBounds(); rota.nokta.forEach(([la, lo]) => b.extend([lo, la]));
   harita.fitBounds(b, { padding: { top: 120, bottom: 240, left: 40, right: 40 }, duration: 0 });
 }
 function rotaSec(r) {
   rota = r; surus = null; varildi = false;
-  harita.getSource("rota")?.setData(cizgi(rota.nokta));
+  rotaYaz(rota.nokta);
   document.querySelectorAll("#rotalar button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.ad === r.ad)));
 }
 function rotalariGoster(liste) {
@@ -68,9 +70,8 @@ function rotalariGoster(liste) {
   });
   rotaSec(liste[0]);
 }
-if (GERCEK) { // örnek rota yalnız katman yer tutucusu; hedef seçilene dek rota/başlat yok
+if (GERCEK) { // canlı mod: hedef seçilene dek rota çizilmez, başlat yok
   $("aramaKutu").hidden = false; $("basla").disabled = true; durum("Nereye gitmek istiyorsunuz?");
-  rotaSec(rota);
 } else rotalariGoster(ORNEK_ROTALAR);
 
 // --- Ayarlar (yerel, hesapsız): ayrıntı düzeyi, konuşma hızı, tema ---
@@ -148,9 +149,15 @@ async function yenidenRota(lat, lon, tMs) {
   const t = ses.yenidenRota(tMs); if (t) izleme.anonslar.push(t);
   try {
     rota = (await rotaIste([lat, lon], hedef))[0];
-    harita.getSource("rota")?.setData(cizgi(rota.nokta)); surusKur(); izleme.yenidenSayisi = (izleme.yenidenSayisi ?? 0) + 1;
+    rotaYaz(rota.nokta); surusKur(); izleme.yenidenSayisi = (izleme.yenidenSayisi ?? 0) + 1;
   } catch (e) { durum(e.message); } finally { yenidenBekliyor = false; }
 }
+let sonKonum = null;
+const kameraTakip = () => harita.easeTo({ center: [sonKonum[1], sonKonum[0]], duration: 300 });
+// Kullanıcı haritayı kaydırır/yakınlaştırır/döndürürse takip kapanır, "Odakla" çıkar; programatik kamera (originalEvent yok) sayılmaz.
+function takipDegistir(acik) { izleme.takip = acik; $("odakla").hidden = acik || !surus; }
+["dragstart", "zoomstart", "rotatestart", "pitchstart"].forEach((o) => harita.on(o, (e) => { if (surus && kullaniciJesti(e)) takipDegistir(false); }));
+$("odakla").onclick = () => { takipDegistir(true); if (sonKonum) kameraTakip(); };
 const OK = { sag: "→", sol: "←", duz: "↑", varis: "◎" };
 function goster(a) {
   izleme.ani = { ilerlemeM: a.ilerlemeM, manevraIdx: a.manevraIdx, manevraKalanM: a.manevraKalanM, vardi: a.vardi, sapti: a.sapti };
@@ -164,9 +171,9 @@ function goster(a) {
     $("manevraMetin").textContent = man.sokak;
   }
   const k = rotadaKes(rota.nokta, a.ilerlemeM); // geçilmiş rota kırpılır (Android G-logo-sapak)
-  harita.getSource("rota")?.setData(cizgi(k.kalan));
+  rotaYaz(k.kalan);
   harita.getSource("arac")?.setData(nokta(k.nokta));
-  harita.easeTo({ center: [k.nokta[1], k.nokta[0]], duration: 300 });
+  sonKonum = k.nokta; if (izleme.takip) kameraTakip();
   durum(a.sapti ? (GERCEK ? "Rotadan çıktınız. Rota yeniden hesaplanıyor…" : "Rotadan çıktınız. Canlı rota yok (örnek veri).") : `Kalan ${(a.kalanRotaM / 1000).toFixed(1).replace(".", ",")} km${a.zayif ? " · Konum zayıf" : ""}`);
 }
 function ornek(lat, lon, dog, hiz, tMs) {
@@ -182,7 +189,7 @@ function ornek(lat, lon, dog, hiz, tMs) {
   if (a.anons && man) { const t = ses.manevra(a.anons, a.manevraKalanM, a.anonsIdx >= 0 ? a.anonsIdx : a.manevraIdx, man, m2, m3, tMs); if (t) izleme.anonslar.push(t); }
 }
 function bitir() {
-  $("manevra").hidden = true; $("varis").hidden = false;
+  $("manevra").hidden = true; $("varis").hidden = false; $("odakla").hidden = true;
   clearInterval(zamanlayici); if (izId != null) navigator.geolocation.clearWatch(izId);
   setTimeout(() => { $("varis").hidden = true; $("alt").hidden = false; rotaSec(rota); sigdir(); }, 5000);
 }
@@ -202,7 +209,7 @@ function benzetim() {
 $("basla").onclick = () => {
   ses.kilitAc(); // iOS: konuşma yalnız dokunuştan sonra açılır
   surusKur(); baslangicOzeti();
-  $("alt").hidden = true; $("varis").hidden = true;
+  $("alt").hidden = true; $("varis").hidden = true; takipDegistir(true);
   if (param.has("benzetim") || !("geolocation" in navigator)) { benzetim(); return; }
   izleme.kaynak = "konum";
   izId = navigator.geolocation.watchPosition(
