@@ -2,6 +2,15 @@
 // Ortak core'a taşınmadı: ayrıştırma JSON/ağ katmanıdır, sürüş kararı değil; core'a dokunmak Android işini bölerdi.
 const sayi = (v) => (Number.isFinite(v) ? Math.trunc(v) : 0);
 const turu = (m) => (m.startsWith("ARRIVE") ? "varis" : m.includes("RIGHT") ? "sag" : m.includes("LEFT") ? "sol" : "duz"); // ARRIVE_LEFT/RIGHT varış
+/** Kart oku: kodun ince ayrımı (tur motor kimliği için değişmez). uturn | kavsak | keskinSag/Sol | hafifSag/Sol | sag | sol | varis | duz */
+export const okAnahtar = (kod, tur) => {
+  const m = String(kod ?? "");
+  if (/UTURN|ROUNDABOUT_BACK/.test(m)) return "uturn";
+  if (m.startsWith("ROUNDABOUT")) return "kavsak";
+  const y = /RIGHT/.test(m) ? "Sag" : /LEFT/.test(m) ? "Sol" : "";
+  if (y && !m.startsWith("ARRIVE")) { if (m.startsWith("SHARP")) return "keskin" + y; if (/^(BEAR|KEEP)|EXIT/.test(m)) return "hafif" + y; }
+  return tur;
+};
 const etiketsiz = (s) => String(s ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim(); // instructionsType=tagged mesajı
 
 /** Bölüm noktası [startPointIndex, endPointIndex] rotanın TÜM noktalarına göre; talimatın pointIndex'i ile aynı eksen. */
@@ -17,7 +26,7 @@ export function rotalariCoz(j) {
       const m = String(o.maneuver ?? ""), pi = o.pointIndex ?? -1;
       const serit = bolumBul(bolumler, "LANES", pi)?.lanes?.map((x) => ({ yonler: x.directions ?? [], izlenen: x.follow || null }));
       return {
-        tur: turu(m), sokak: o.street || etiketsiz(o.message), mesafeM: sayi(o.routeOffsetInMeters), kod: m,
+        tur: turu(m), ok: okAnahtar(m, turu(m)), sokak: o.street || "", mesaj: etiketsiz(o.message), mesafeM: sayi(o.routeOffsetInMeters), sureS: Number.isFinite(o.travelTimeInSeconds) ? o.travelTimeInSeconds : null, kod: m,
         levha: o.signpostText ?? "", cikisNo: o.exitNumber ?? "", kavsak: sayi(o.roundaboutExitNumber),
         seritler: serit ?? [], otoyol: !!bolumBul(bolumler, "MOTORWAY", pi),
       };

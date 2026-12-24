@@ -5,7 +5,7 @@ export const PALET = {
   koyu: { zemin: "#12171b", yol: "#8a9098", yolK: "#1c2126", yolT: "#5b6169", su: "#021c30", park: "#183416", bina: "#363b42", agac: ["#14301a", "#1f4620", "#2e5f27"], pencere: "#ffc65c" },
 };
 export const SAHNE_MIN_ZOOM = 15;
-// Berat 2026-12-14: ağaçlar kaldırıldı ("çok kötü duruyor, ne nerede belli değil") — sade 3B harita stiline geçilene dek üretim 0.
+// 2026-12-14: ağaçlar kaldırıldı ("çok kötü duruyor, ne nerede belli değil") — sade 3B harita stiline geçilene dek üretim 0.
 const AGAC_MAX = 0, PENCERE_MAX = 4000;
 const PY = { olas: 0.2, yuk: 2.2, gen: 2.8, cik: 0.4 };
 
@@ -40,8 +40,10 @@ export function sahneUygula(m, koyu, bina3b = true) {
 }
 /** 3B bina anahtarı: bina, ağaç ve pencere birlikte. */
 export function bina3bAc(m, acik) {
-  for (const id of ["bina3b", "agac-tac", "pencere"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", acik ? "visible" : "none");
-  for (const l of m.getStyle().layers) if (/building/.test(l.id) && l.type === "fill") m.setLayoutProperty(l.id, "visibility", acik ? "none" : "visible");
+  for (const l of m.getStyle().layers) { // stilin kendi 3B katmanı (building-3d) dahil
+    if (l.type === "fill-extrusion") m.setLayoutProperty(l.id, "visibility", acik ? "visible" : "none");
+    else if (/building/.test(l.id) && l.type === "fill") m.setLayoutProperty(l.id, "visibility", acik ? "none" : "visible");
+  }
 }
 
 // ---- veri üretimi (sabit tohum: aynı kadraj aynı ağaç) ----

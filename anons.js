@@ -23,11 +23,13 @@ export class Ses {
   sesSec() { return sesSec(this.ss?.getVoices?.() || [], this.sesAd); }
   noralKullan() { return this.tur === "noral" && !!this.noral?.hazir && !this.yavas; }
   /** Sonraki anonsları önceden üret (rota biliniyor): bellekte, diske yazılmaz. */
-  onYukle(metinler) { if (this.noralKullan()) for (const t of metinler) if (t) this.noral.uret(konusMetni(t)).catch(() => {}); }
+  onYukle(metinler) { if (this.noralKullan()) for (const t of metinler) if (t) this.noral.uret(konusMetni(t), 0, this.hiz).catch(() => {}); }
   dene() { this.konus(ORNEK_CUMLE, true); }
   sustur() { this.no++; clearTimeout(this.bekci); this.noral?.durdur(); this.ss?.cancel(); }
   kilitAc() { this.noral?.kilitAc(); if (!this.ss) return; const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "tr-TR"; this.ss.speak(u); }
   sifirla() { this.motor()?.sifirla(); this.sustur(); }
+  /** Yeni rota / yeni sürüş: tekrar süzgeci sıfırlanır (manevra sıra numaraları 0'dan başlar); o an okunan cümle KESİLMEZ. */
+  yeniRota() { this.motor()?.sifirla(); }
 
   manevra(asama, kalanM, idx, man, m2, m3, tMs) {
     const m = this.motor(); if (!m) return null;
@@ -56,10 +58,10 @@ export class Ses {
     const t = konusMetni(metin);
     if (this.noralKullan()) {
       if (kes) this.noral.durdur();
-      this.noral.uret(t, 0, 1).then((r) => {
+      this.noral.uret(t, 0, this.hiz).then((r) => {
         if (no !== this.no) return;
         if (this.noral.yavasMi() && !this.yavas) { this.yavas = true; this.onDurum?.(); } // ölçülen gerçek zaman faktörü > 0,8: sonraki anonslar cihaz sesiyle
-        this.noral.cal(r.ses, r.sr, this.duzey ?? 1, () => this.bitti(no));
+        return this.noral.cal(r.ses, r.sr, this.duzey ?? 1, () => this.bitti(no)).then((ok) => { if (!ok && no === this.no) this.cihazKonus(t, kes, no); });
       }).catch(() => { if (no === this.no) this.cihazKonus(t, kes, no); });
       return;
     }

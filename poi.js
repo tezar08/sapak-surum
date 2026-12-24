@@ -90,11 +90,13 @@ const ROTA_ALTI = "poi-sapak";
       if (koyuMu()) { m.setPaintProperty(l.id, 'text-halo-color', tok('--kat-etiket-hale')); m.setPaintProperty(l.id, 'text-halo-width', 1.2); m.setPaintProperty(l.id, 'text-halo-blur', 0.5); } // koyuda siyah ışıltı yok; açıkta stil varsayılanı (beyaz)
     }
   }
+  const bagli = new Map(); // olay → işlev: tema değişince yeniden kurulurken eski dinleyici sökülür (yoksa her karede kat kat iş)
+  function bagla(m, ad, olay, f) { const k = ad + olay; if (bagli.has(k)) m.off(olay, bagli.get(k)); bagli.set(k, f); m.on(olay, f); }
   async function kur(m, { taslak = 'A', glif, kaynakKatman = 'poi', surus = true } = {}) {
     const T = taslak === 'B' ? 'B' : 'A';
     for (const [id, ic] of Object.entries(glif)) {
       if (!AILE[id]) continue; // arama-only glifler (sokak, adres, konut, bölge) haritada yok
-      for (const [ek, cap] of BOY[T]) { const im = await resim(id, ic, cap); if (im && !m.hasImage(id + ek)) m.addImage(id + ek, im, { pixelRatio: 2 }); }
+      for (const [ek, cap] of BOY[T]) { const im = await resim(id, ic, cap); if (!im) continue; if (m.hasImage(id + ek)) m.removeImage(id + ek); m.addImage(id + ek, im, { pixelRatio: 2 }); /* tema rengi değişmiş olabilir */ }
     }
     if (!m.hasImage('engel-bos')) m.addImage('engel-bos', { width: 2, height: 2, data: new Uint8Array(16) }); // tam saydam 2x2
     for (const l of m.getStyle().layers) {
@@ -131,7 +133,7 @@ const ROTA_ALTI = "poi-sapak";
         properties: { s, a: AILE[s], ad: x.properties['name:tr'] || x.properties.name, o: oncelik(s) } }; });
       m.getSource('poi-sapak')?.setData({ type: 'FeatureCollection', features: tekil(f) });
     };
-    let zz; m.on('sourcedata', (e) => { if (e.sourceId === 'openmaptiles' && e.isSourceLoaded) { clearTimeout(zz); zz = setTimeout(yenile, 150); } });
+    let zz; bagla(m, 'poi', 'sourcedata', (e) => { if (e.sourceId === 'openmaptiles' && e.isSourceLoaded) { clearTimeout(zz); zz = setTimeout(yenile, 150); } });
     yenile();
     return { yenile };
   }
@@ -152,7 +154,7 @@ const ROTA_ALTI = "poi-sapak";
         const k = [[i, i], [w, i], [w, h], [i, h], [i, i]].map((p) => m.unproject(p).toArray());
         m.getSource('engel-kenar')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: k } }); };
       let raf = 0; const kisik = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; cerceve(); }); }; // sürüşte 'move' + rAF kısma (kare başına en çok 1)
-      cerceve(); m.on('move', kisik); m.on('resize', kisik);
+      cerceve(); bagla(m, 'kenar', 'move', kisik); bagla(m, 'kenar', 'resize', kisik);
     }
     return { puck: (ll) => m.getSource('engel-puck')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: ll } }) };
   }

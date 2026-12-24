@@ -10,3 +10,10 @@ Sapak APK'sı ve bu sayfa şu veri ve hizmetleri kullanır:
 - **Hava:** Open-Meteo (CC BY 4.0).
 
 Bu sürüm yükseklik/eğim verisi içermez.
+
+Sayfadaki açık kaynak parçalar:
+
+- **MapLibre GL JS** 5.24.1 — BSD-3-Clause — https://github.com/maplibre/maplibre-gl-js
+- **ONNX Runtime Web** 1.20.1 — MIT — https://github.com/microsoft/onnxruntime
+- **zerre-tts** (yapay ses modeli) — Apache-2.0; bildirim: `ses/NOTICE.txt`
+- **Inter** yazı tipi — SIL Open Font License 1.1; metin: `yazi/Inter-OFL.txt`

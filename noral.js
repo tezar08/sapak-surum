@@ -24,8 +24,11 @@ export async function indir(ilerle = () => {}) {
 }
 export async function sil() { try { await caches.delete(ONBELLEK); } catch { /* yok */ } }
 
+/** iOS: Web Audio varsayılan olarak sessiz anahtarına uyar; "playback" türü bunu aşar (desteklenmeyen yerde sessizce geçilir). */
+export function sesOturumu(nav) { try { if (nav && "audioSession" in nav && nav.audioSession) nav.audioSession.type = "playback"; } catch { /* desteklenmiyor */ } }
+
 export class Noral {
-  constructor() { this.w = null; this.hazir = false; this.yukleniyor = null; this.no = 0; this.bekle = new Map(); this.onbellek = new Map(); this.rtf = null; this.ctx = null; this.kaynak = null; this.kazan = null; }
+  constructor() { this.w = null; this.hazir = false; this.yukleniyor = null; this.no = 0; this.bekle = new Map(); this.onbellek = new Map(); this.rtf = null; this.ctx = null; this.kaynak = null; this.kazan = null; this.calNo = 0; }
   /** Worker'ı açıp modeli yükler (kurulu olmalı). Söz hazır olunca çözülür. */
   hazirla() {
     if (this.yukleniyor) return this.yukleniyor;
@@ -44,19 +47,23 @@ export class Noral {
   uret(metin, voice = 0, hiz = 1) {
     const k = `${voice}|${hiz}|${metin}`; if (this.onbellek.has(k)) { const v = this.onbellek.get(k); this.onbellek.delete(k); this.onbellek.set(k, v); return v; }
     const p = new Promise((coz, red) => { const id = ++this.no; this.bekle.set(id, { coz, red }); this.w.postMessage({ type: "speak", id, text: metin, voice, speed: hiz }); })
-      .then((d) => { const sure = d.audio.length / d.sampleRate * 1000; const rtf = d.modelMs / sure; this.rtf = this.rtf == null ? rtf : this.rtf * 0.5 + rtf * 0.5; return { ses: d.audio, sr: d.sampleRate, sureMs: sure, rtf, modelMs: d.modelMs }; });
+      .then((d) => { const sure = d.audio.length / d.sampleRate * 1000; const rtf = d.modelMs / sure; if (this.isindi) this.rtf = this.rtf == null ? rtf : this.rtf * 0.5 + rtf * 0.5; this.isindi = true; /* ilk (soğuk) üretim ölçüme girmez */ return { ses: d.audio, sr: d.sampleRate, sureMs: sure, rtf, modelMs: d.modelMs }; });
     this.onbellek.set(k, p); if (this.onbellek.size > 8) this.onbellek.delete(this.onbellek.keys().next().value);
     p.catch(() => this.onbellek.delete(k));
     return p;
   }
   yavasMi() { return this.rtf != null && this.rtf > YAVAS_RTF; }
   /** iOS: kullanıcı dokunuşunda çağrılmalı. */
-  kilitAc() { try { this.ctx ||= new (globalThis.AudioContext || globalThis.webkitAudioContext)(); this.ctx.resume?.(); } catch { /* ses yok */ } }
-  cal(ses, sr, duzey, bitince) {
-    this.durdur(); this.kilitAc(); if (!this.ctx) { bitince?.(); return; }
+  kilitAc() { sesOturumu(globalThis.navigator); try { this.ctx ||= new (globalThis.AudioContext || globalThis.webkitAudioContext)(); this.ctx.resume?.(); } catch { /* ses yok */ } }
+  /** true = çalmaya başladı; false = ses bağlamı çalışmıyor (askıda/kesildi): çağıran cihaz sesine düşer, bitince çağrılmaz. */
+  async cal(ses, sr, duzey, bitince) {
+    this.durdur(); const no = this.calNo; this.kilitAc(); if (!this.ctx) return false;
+    if (this.ctx.state !== "running") await Promise.race([this.ctx.resume?.(), new Promise((ok) => setTimeout(ok, 400))]).catch(() => {});
+    if (no !== this.calNo) return true; // beklerken susturuldu ya da yeni cümle geldi: bu ses çalmaz, cihaz sesine de düşmez
+    if (this.ctx.state !== "running") return false;
     const b = this.ctx.createBuffer(1, ses.length, sr); b.copyToChannel(ses, 0);
     const s = this.ctx.createBufferSource(); s.buffer = b; const g = this.ctx.createGain(); g.gain.value = duzey ?? 1; s.connect(g).connect(this.ctx.destination);
-    s.onended = () => { if (this.kaynak === s) this.kaynak = null; bitince?.(); }; this.kaynak = s; s.start();
+    s.onended = () => { if (this.kaynak === s) this.kaynak = null; bitince?.(); }; this.kaynak = s; s.start(); return true;
   }
-  durdur() { const s = this.kaynak; this.kaynak = null; if (s) { s.onended = null; try { s.stop(); } catch { /* bitmiş */ } } }
+  durdur() { this.calNo++; const s = this.kaynak; this.kaynak = null; if (s) { s.onended = null; try { s.stop(); } catch { /* bitmiş */ } } }
 }

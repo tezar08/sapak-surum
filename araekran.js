@@ -24,7 +24,7 @@ const SES = { sprite: null };
 export function aramaKur(dep) {
   const { $, harita, maplibregl } = dep, yerler = dep.yerler;
   const main = $("sayfa-ara"), bellek = new Map(); // oturum belleği: sayfa kapanınca gider
-  const d = { acik: false, kip: "ana", q: "", konum: null, durum: null, liste: [], kat: null, sec: -1, yaricap: YARICAP[0], evEkle: null, kota: false, no: 0, silinen: null };
+  const d = { acik: false, kip: "ana", q: "", konum: null, durum: null, liste: [], kat: null, sec: -1, yaricap: YARICAP[0], evEkle: null, dis: false, kota: false, no: 0, silinen: null };
   let cemberDaire = null, zaman = null, iskZ = null, geriZ = null, isaretler = [];
 
   main.innerHTML = `<header class="ara-ust"><button class="sd" data-geri aria-label="Geri">${gl("geri")}</button><div id="alan" class="alan"><span id="alanSimge">${gl("ara")}</span><input id="girdi" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Nereye" placeholder="Nereye?"><button class="tem" data-alan-temizle aria-label="Temizle" hidden>${gl("temizle")}</button></div></header>
@@ -130,6 +130,7 @@ export function aramaKur(dep) {
   function sec(i) { d.sec = i; const y = yaprak.querySelector(".y-liste"), k = y?.scrollTop; yaprakCiz(); const l = yaprak.querySelector(".y-liste"); if (l) { l.scrollTop = k; l.querySelector(".secili")?.scrollIntoView({ block: "nearest" }); } pinGuncelle(); }
 
   async function katYukle(id, yaricap = YARICAP[0]) {
+    $("geriAl").hidden = true; d.silinen = null; clearTimeout(geriZ); // kategori haritası açılınca eski "silindi · Geri al" çubuğu kalkar
     const no = ++d.no, kt = katBul(id), m = merkez(); d.kip = "kat"; d.kat = id; d.yaricap = yaricap; d.durum = "yukle"; d.liste = []; d.sec = -1;
     girdi.value = kt.ad; icerik.innerHTML = ""; ciz(); isaretTemizle();
     const anahtar = `${id}|${yaricap}|${m[0].toFixed(3)},${m[1].toFixed(3)}`;
@@ -165,14 +166,15 @@ export function aramaKur(dep) {
   girdi.onblur = () => main.classList.remove("klavye-acik");
 
   // ---- seçim: yalnız seçilen yer saklanır ----
-  const git = (y) => { if (d.evEkle) { yerler[d.evEkle] = { ad: y.ad, lat: y.lat, lon: y.lon }; dep.sakla(d.evEkle); d.evEkle = null; girdi.value = ""; d.q = ""; d.durum = null; ciz(); return; } kapat(); dep.yerSec({ ad: y.ad, lat: y.lat, lon: y.lon }); };
+  // dıştan açılan (Yerler/Profil/çip) Ev/İş seçince kaydedip geri döner (if (d.dis) kapat)
+  const git = (y) => { if (d.evEkle) { yerler[d.evEkle] = { ad: y.ad, lat: y.lat, lon: y.lon }; dep.sakla(d.evEkle); d.evEkle = null; girdi.value = ""; d.q = ""; d.durum = null; if (d.dis) return kapat(); ciz(); return; } kapat(); dep.yerSec({ ad: y.ad, lat: y.lat, lon: y.lon }); };
   function silGeriAl(yer, i, mesaj) {
     d.silinen = { yer, i }; const g = $("geriAl"); g.hidden = false; g.querySelector(".m").textContent = mesaj; clearTimeout(geriZ);
     geriZ = setTimeout(() => { g.hidden = true; d.silinen = null; ciz(); }, 5000);
   }
   main.addEventListener("click", (ev) => {
     const t = ev.target, c = (s) => t.closest(s); let h;
-    if (c("[data-geri]")) return d.kip === "kat" ? katKapat() : d.evEkle ? (d.evEkle = null, girdi.value = "", d.q = "", ciz()) : kapat();
+    if (c("[data-geri]")) return d.kip === "kat" ? katKapat() : d.evEkle && !d.dis ? (d.evEkle = null, girdi.value = "", d.q = "", ciz()) : kapat();
     if (c("[data-alan-temizle]")) { if (d.kip === "kat") return katKapat(); girdi.value = ""; d.q = ""; d.durum = null; ++d.no; ciz(); return girdi.focus(); }
     if ((h = c("[data-hizli]"))) { const k = h.dataset.hizli; if (k === "kayit") return $("kay-grup")?.scrollIntoView({ block: "start" }); if (yerler[k]) return git(yerler[k]); d.evEkle = k; girdi.value = ""; d.q = ""; ciz(); return girdi.focus(); }
     if ((h = c("[data-kat]"))) return katYukle(h.dataset.kat);
@@ -198,8 +200,8 @@ export function aramaKur(dep) {
     for (const el of inertlenen) el.inert = true;
   }
   function kapat() { ++d.no; clearTimeout(zaman); isaretTemizle(); d.acik = false; main.hidden = true; main.classList.remove("harita"); inertGuncelle(); dep.ekranYenile(); }
-  function ac(evEkle = null) {
-    Object.assign(d, { acik: true, kip: "ana", q: "", durum: null, liste: [], kat: null, evEkle, konum: null }); girdi.value = ""; $("geriAl").hidden = true;
+  function ac(evEkle = null, dis = false) {
+    Object.assign(d, { acik: true, kip: "ana", q: "", durum: null, liste: [], kat: null, evEkle, dis: !!evEkle && dis, konum: null }); girdi.value = ""; $("geriAl").hidden = true;
     main.hidden = false; inertGuncelle(); dep.ekranYenile(); ciz(); girdi.focus(); // dokunuş işleyicisi içinde: iOS klavyeyi yalnız böyle açar
     dep.konumSessiz().then((k) => { if (d.acik && k) { d.konum = k; if (d.kip === "ana" && !girdi.value) ciz(); } });
   }

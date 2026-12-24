@@ -1,7 +1,7 @@
-// Yerel veri (hesapsız, tek kaynak = localStorage). KISITLAR 2026-12-13: yalnız kullanıcının seçtiği hedefin adı+koordinatı (Ev/İş/son 10) saklanır;
+// Yerel veri (hesapsız, tek kaynak = localStorage). KISITLAR 2026-12-13: yalnız kullanıcının seçtiği hedefin adı+koordinatı (Ev/İş/son 10), son konum ve yarım kalan sürüş saklanır;
 // arama yanıtı, liste ve adres alanları saklanmaz. Saf işlevler (DOM yok) birim testlenir.
 export const SON_SAYI = 10;
-export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", sesTur: "noral", sesAd: "", erken: false, duzey: 100, hiz: 1, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, takipS: 10, ekranAcik: true, trafik: false };
+export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", sesTur: "noral", sesAd: "", erken: false, duzey: 100, hiz: 1, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, takipS: 10, ekranAcik: true, trafik: false, yakitL: null, yakitTL: null };
 
 export function oku(ls, k, v) { try { const s = ls.getItem(k); return s == null ? v : JSON.parse(s); } catch { return v; } }
 export function yaz(ls, k, v) { try { ls.setItem(k, JSON.stringify(v)); } catch { /* depolama dolu/kapalı: ayar bu oturumda kalır */ } }
@@ -55,10 +55,16 @@ export function goreceTarih(t, simdi, ayAdi = (d) => d.toLocaleDateString("tr-TR
 }
 /** Güncelleme sonrası ilk açılış mı? gorulen yoksa ilk kurulum: gösterme (çağıran yalnız kaydeder). Sürümler "a.b.c" sayısal. */
 /** Görülen sürüm kaydı, yenilik sisteminden önceki sürümü kullanmış biri için yoktur: başka sapak.* verisi varsa güncellemedir ("0.0.0"), yoksa ilk kurulum (null). */
-export const gorulenSurum = (anahtarlar, kayit) => kayit ?? (anahtarlar.some((k) => k.startsWith("sapak.") && k !== "sapak.gorulenSurum") ? "0.0.0" : null);
+export const gorulenSurum = (anahtarlar, kayit) => kayit ?? (anahtarlar.some((k) => k.startsWith("sapak.") && k !== "sapak.gorulenSurum" && k !== "sapak.temaSon" && k !== "sapak.sonKonum" && k !== "sapak.surus") ? "0.0.0" : null);
 export function yenilikGoster(gorulen, mevcut) {
   if (!gorulen) return false;
   const a = gorulen.split(".").map(Number), b = mevcut.split(".").map(Number);
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return b[i] > a[i];
   return false;
 }
+
+// Sürüş kaydı (iPhone sayfayı sürüşte kapatırsa "Yolculuğa devam et"): yalnız hedef ad+koordinat, mod ve zaman. Rota/konum izi saklanmaz.
+export const SURUS_YENI_MS = 2 * 3600 * 1000;
+export const surusKaydi = (hedef, mod, t) => (hedef && Number.isFinite(hedef.lat) && Number.isFinite(hedef.lon) && hedef.ad ? { ad: String(hedef.ad).slice(0, 120), lat: Number(hedef.lat), lon: Number(hedef.lon), mod: ["car", "bicycle", "pedestrian"].includes(mod) ? mod : "car", t } : null);
+/** Geçerli (≤2 saat, bozuk değil) kayıt ya da null; eski/bozuk kayıt yok sayılır. */
+export const surusTeklifi = (k, simdi) => (k && Number.isFinite(k.t) && simdi - k.t >= 0 && simdi - k.t <= SURUS_YENI_MS ? surusKaydi(k, k.mod, k.t) : null);

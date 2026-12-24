@@ -14,8 +14,8 @@ export const SINIR_UYARI_MS = 30000; // sesli uyarı en çok 30 sn'de bir
 export const kumulatif = (nokta, mesafe) => { const k = [0]; for (let i = 1; i < nokta.length; i++) k.push(k[i - 1] + mesafe(nokta[i - 1], nokta[i])); return k; };
 /** Rota başından m metredeki son geçilmiş nokta indeksi. */
 export const noktaIndeksi = (kum, m) => { let i = 0; while (i + 1 < kum.length && kum[i + 1] <= m) i++; return i; };
-/** idx noktasındaki sınır (km/sa) ya da veri yoksa null. sinirlar: [{bas, son, kmh}] */
-export const gecerliSinir = (sinirlar, idx) => (sinirlar ?? []).find((b) => idx >= b.bas && idx <= b.son)?.kmh ?? null;
+/** idx noktasındaki sınır (km/sa) ya da veri yoksa null. Ardışık bölümler sınır noktasını paylaşabilir: o noktadan sonrası sonraki bölümündür (son eşleşen kazanır). sinirlar: [{bas, son, kmh}] */
+export const gecerliSinir = (sinirlar, idx) => (sinirlar ?? []).findLast((b) => idx >= b.bas && idx <= b.son)?.kmh ?? null;
 export const asimMi = (hizKmh, sinir) => Number.isFinite(hizKmh) && sinir != null && hizKmh > sinir;
 export const uyariZamani = (sonMs, simdiMs) => sonMs == null || simdiMs - sonMs >= SINIR_UYARI_MS;
 
@@ -43,7 +43,7 @@ export function geceMi(tarih, lat, lon) {
 }
 
 // --- Manevra kartı metni: sokak adı yoksa otoyol çıkışı levhası / çıkış no, varışta "Hedef" (anonsla aynı veri) ---
-export const manevraMetni = (m) => m?.tur === "varis" ? "Hedef" : m?.sokak || (m?.levha ? `${m.cikisNo ? `Çıkış ${m.cikisNo} · ` : ""}${m.levha} yönüne` : m?.cikisNo ? `Çıkış ${m.cikisNo}` : "");
+export const manevraMetni = (m) => m?.tur === "varis" ? "Hedef" : m?.sokak || (m?.levha ? `${m.cikisNo ? `Çıkış ${m.cikisNo} · ` : ""}${m.levha} yönüne` : m?.cikisNo ? `Çıkış ${m.cikisNo}` : m?.mesaj || "");
 
 // --- Hız: coords.speed yoksa ardışık iki konumdan (m/s). ≥2 sn aralık; hareket konum doğruluğunun yarısını aşmıyorsa duruyor (0); 70 m/s üstü gürültü (NaN). ---
 export const MIN_HIZ_ARALIK_MS = 2000;
@@ -72,3 +72,12 @@ export function rotaSatirlari(liste) {
     cipler: [l.length > 1 && i === hizliIdx && "hizli", l.length > 1 && i === kisaIdx && kisaIdx !== hizliIdx && "kisa", r.ucretli && "ucretli", r.feribot && "feribot"].filter(Boolean),
   }));
 }
+
+/** Yol maliyeti (TL): km × tüketim/100 × fiyat, tam sayıya yuvarlanır. Tüketim ya da fiyat boş/geçersizse null (gösterme). */
+export const yolMaliyeti = (mesafeM, litre100, fiyat) => (litre100 > 0 && fiyat > 0 && mesafeM > 0 ? Math.round((mesafeM / 1000) * (litre100 / 100) * fiyat) : null);
+/** Ayar kutusundaki "6,5" → 6.5; boş ya da aralık dışı → null (alan temizlenir). */
+export const ayarSayi = (s, min, max) => { const n = Number(String(s ?? "").trim().replace(",", ".")); return String(s ?? "").trim() !== "" && n >= min && n <= max ? n : null; };
+/** "Varış saati" → en geç çıkış: varış anından (tahmini trafikli) süre düşülür. Geçmişse null. */
+export const cikisZamani = (varisMs, sureS, simdi) => { const c = varisMs - sureS * 1000; return c >= simdi - 60000 ? c : null; };
+/** Worker departAt biçimi: Türkiye saati, ofsetli ISO (2026-12-15T08:00:00+03:00). */
+export const departAtYaz = (ms) => new Date(ms + 3 * 3600000).toISOString().slice(0, 19) + "+03:00";

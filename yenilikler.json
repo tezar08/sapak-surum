@@ -1,133 +1,122 @@
 [
   {
+    "surum": "1.0.14",
+    "tarih": "2026-12-24",
+    "baslik": "Daha güvenilir yol tarifi",
+    "maddeler": [
+      {
+        "metin": "Harita artık bulunduğun yerde açılıyor",
+        "simge": "git",
+        "ton": "yeni"
+      },
+      {
+        "metin": "Yol değişse de sesli tarif susmuyor",
+        "simge": "ses",
+        "ton": "duzeltme"
+      },
+      {
+        "metin": "Yarım kalan yolculuğa devam edebilirsin",
+        "simge": "rota",
+        "ton": "yeni"
+      },
+      {
+        "metin": "Yoldaki kötü havayı önceden gör",
+        "simge": "hava",
+        "ton": "uyari"
+      },
+      {
+        "metin": "Ne zaman çıkman gerektiğini öğren",
+        "simge": "son",
+        "ton": "yeni"
+      }
+    ]
+  },
+  {
     "surum": "1.0.13",
     "tarih": "2026-12-14",
+    "baslik": "Park yeri ve trafik",
     "maddeler": [
-      "Park ettiğin yer kaydediliyor: Yerler'den yürüyerek arabana dön",
-      "Ayarlar › Harita'dan trafik yoğunluğunu haritada aç",
-      "Telefonu kilitleyip açınca yol tarifi kaldığı yerden toparlanıyor"
+      {
+        "metin": "Park yerini unutma",
+        "simge": "park",
+        "ton": "yeni"
+      },
+      {
+        "metin": "Trafiği haritada gör",
+        "simge": "harita",
+        "ton": "yeni"
+      },
+      {
+        "metin": "Telefonu açınca yol tarifi sürer",
+        "simge": "telefon",
+        "ton": "duzeltme"
+      }
     ]
   },
   {
     "surum": "1.0.12",
     "tarih": "2026-12-14",
+    "baslik": "Daha okunur harita",
     "maddeler": [
-      "Arama ekranında Ev ve İş kısayolları küçük ekranlarda da görünüyor",
-      "Harita yazıları artık arama çubuğuna yapışmıyor"
-    ]
-  },
-  {
-    "surum": "1.0.11",
-    "tarih": "2026-12-14",
-    "maddeler": [
-      "Gece temasında harita yazıları daha net okunuyor",
-      "Alttaki düğmelerin arası artık tamamen temiz"
-    ]
-  },
-  {
-    "surum": "1.0.10",
-    "tarih": "2026-12-14",
-    "maddeler": [
-      "Harita yazıları artık alttaki düğmelerin arkasından görünmüyor",
-      "Harita daha sade: dükkân ve yemek yerleri yaklaşınca çıkıyor",
-      "Doğal ses internet yokken de konuşuyor"
-    ]
-  },
-  {
-    "surum": "1.0.9",
-    "tarih": "2026-12-14",
-    "maddeler": [
-      "Rota seçeneklerinin süre balonları artık üst üste binmiyor",
-      "Haritadaki boş otoyol tabelası kutuları kalktı"
+      {
+        "metin": "Gece yazıları daha net",
+        "simge": "harita",
+        "ton": "duzeltme"
+      },
+      {
+        "metin": "Yaklaştıkça daha çok yer gör",
+        "simge": "yerler",
+        "ton": "duzeltme"
+      },
+      {
+        "metin": "Doğal ses internetsiz de konuşur",
+        "simge": "ses",
+        "ton": "yeni"
+      }
     ]
   },
   {
     "surum": "1.0.8",
     "tarih": "2026-12-14",
+    "baslik": "Yer bulmak kolaylaştı",
     "maddeler": [
-      "Güncelleme gelince uygulamanın boş açılması düzeltildi"
-    ]
-  },
-  {
-    "surum": "1.0.7",
-    "tarih": "2026-12-14",
-    "maddeler": [
-      "Arama sonuçları artık ekrana tam sığıyor",
-      "Rota seçeneklerinde ücretli yol ve feribot etiketi gerçek veriyle çıkıyor"
-    ]
-  },
-  {
-    "surum": "1.0.6",
-    "tarih": "2026-12-14",
-    "maddeler": [
-      "Ev, İş ve son gittiğin yer tek satırda, başparmağının altında",
-      "Konum düğmesi çiplerle aynı hizada; sürüşte pusula ve ses sağ altta",
-      "Yakınlaştırma düğmeleri kalktı: iki parmakla yakınlaştırabilirsin",
-      "Rota alınamazsa haritada yanlış çizgi çıkmaz",
-      "Alt menü biraz inceldi; başlayamayan Başla düğmesi koyuda daha net"
-    ]
-  },
-  {
-    "surum": "1.0.5",
-    "tarih": "2026-12-14",
-    "maddeler": [
-      "Haritada yerler artık simgeli: akaryakıt, durak, eczane, market…",
-      "Yer adları simgenin yanında, okunaklı ve üst üste binmeden",
-      "Rotanın üstünde yer simgesi yok; yol kenarı duraklar görünür",
-      "Varış kartı sade: büyük başlık, varış saati, yol süresi, mesafe",
-      "Varınca kalan rota soluk görünür"
-    ]
-  },
-  {
-    "surum": "1.0.4",
-    "tarih": "2026-12-14",
-    "maddeler": [
-      "Yeni arama ekranı: Ev, İş, kayıtlı yerler ve son aramalar tek yerde",
-      "Kategoriye dokun (akaryakıt, kafe…): en yakınlar haritada, mesafe ve yön oku ile",
-      "Rota seçenekleri alt sayfada: süre, varış, fark ve çipler; dokun, haritada seç",
-      "Harita sade: atıf yazısı Ayarlar › Hakkında › Lisanslar bölümünde",
-      "Güncellemeden sonra yenilikler ekranı artık her zaman çıkıyor"
+      {
+        "metin": "Ev ve İş tek dokunuşta",
+        "simge": "ev",
+        "ton": "yeni"
+      },
+      {
+        "metin": "En yakın akaryakıtı, kafeyi bul",
+        "simge": "yerler",
+        "ton": "yeni"
+      },
+      {
+        "metin": "Rotaların süresini karşılaştır",
+        "simge": "rota",
+        "ton": "yeni"
+      }
     ]
   },
   {
     "surum": "1.0.3",
     "tarih": "2026-12-14",
+    "baslik": "Sapak yola çıktı",
     "maddeler": [
-      "Sürüşte harita eğik, gidiş yönünüz üstte; büyük konum oku",
-      "Yürüyüş ve bisiklet için yeni rota çizgileri",
-      "Hız sınırı rozeti; sınırı aşınca uyarı (Ayarlar'dan sesli)",
-      "Otomatik tema gün doğumu ve batımına göre açılır",
-      "iPhone'da ekran tam boy; güncelleme düğmesi ve yenilikler ekranı"
-    ]
-  },
-  {
-    "surum": "1.0.2",
-    "tarih": "2026-12-14",
-    "maddeler": [
-      "Yepyeni telefon tasarımı: harita, rota ve ayarlar baştan çizildi",
-      "Açılışta konumunuz varsa harita 3B sokak görünümüyle başlar",
-      "Koyu temada yazılar ve harita atfı daha okunur",
-      "iPhone'da alt kenardaki gri bant giderildi",
-      "Yeni sürüm hazır olunca \"Güncelleme hazır\" düğmesi çıkar; geçmiş: Ayarlar › Yenilikler"
-    ]
-  },
-  {
-    "surum": "1.0.1",
-    "tarih": "2026-12-14",
-    "maddeler": [
-      "Rota ve arama artık daha güvenli bir yoldan çalışır",
-      "Günlük sınır dolarsa açık bir uyarı görürsünüz",
-      "Açılışta ve sürüşe geçerken açık renk parlaması giderildi"
-    ]
-  },
-  {
-    "surum": "1.0.0",
-    "tarih": "2026-12-14",
-    "maddeler": [
-      "İlk sürüm: sürüş için sade harita, rota seçenekleri ve sesli yönlendirme",
-      "Rota üstünde hava uyarıları",
-      "Kişisel tahmin: gidişlerinizden öğrenip varış süresini düzeltir",
-      "Açılış ve sürüş geçişleri baştan yapıldı"
+      {
+        "metin": "Sesli yol tarifiyle sür",
+        "simge": "ses",
+        "ton": "yeni"
+      },
+      {
+        "metin": "Hız sınırını yolda gör",
+        "simge": "uyari",
+        "ton": "uyari"
+      },
+      {
+        "metin": "Yürüyüş ve bisiklet rotası seç",
+        "simge": "git",
+        "ton": "yeni"
+      }
     ]
   }
 ]
