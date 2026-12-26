@@ -1,8 +1,8 @@
 // Harita sahnesi: OpenFreeMap liberty üstüne onaylı palet (açık = r4, koyu = gece), 3B bina, ağaç ve (koyuda) pencere ışığı.
 // Kaynak: tasarim/araclar/harita-sahne/index.html (aynı palet, aynı üretim). Performans: ağaç/ışık katmanı minzoom 15, veri yalnız z>=15'te üretilir.
 export const PALET = {
-  acik: { zemin: "#d9dfdf", yol: "#ffffff", yolK: "#c9d1d6", su: "#3f9fe4", park: "#a6d56e", bina: "#f4f5f8", agac: ["#5aa83f", "#71c04d", "#93d667"], pencere: null },
-  koyu: { zemin: "#12171b", yol: "#8a9098", yolK: "#1c2126", yolT: "#5b6169", su: "#021c30", park: "#183416", bina: "#363b42", agac: ["#14301a", "#1f4620", "#2e5f27"], pencere: "#ffc65c" },
+  acik: { zemin: "#d9dfdf", yol: "#ffffff", yolK: "#c9d1d6", ray: "#b3bbc1", su: "#3f9fe4", park: "#a6d56e", bina: "#f4f5f8", agac: ["#5aa83f", "#71c04d", "#93d667"], pencere: null },
+  koyu: { zemin: "#12171b", yol: "#8a9098", yolK: "#1c2126", yolT: "#5b6169", ray: "#343b42", su: "#021c30", park: "#183416", bina: "#363b42", agac: ["#14301a", "#1f4620", "#2e5f27"], pencere: "#ffc65c" },
 };
 export const SAHNE_MIN_ZOOM = 15;
 // 2026-12-14: ağaçlar kaldırıldı ("çok kötü duruyor, ne nerede belli değil") — sade 3B harita stiline geçilene dek üretim 0.
@@ -19,6 +19,11 @@ export function sahneUygula(m, koyu, bina3b = true) {
       else if (/water/.test(id) && t === "fill") m.setPaintProperty(id, "fill-color", R.su);
       else if (/park|wood|grass|landcover|landuse_park/.test(id) && t === "fill") m.setPaintProperty(id, "fill-color", R.park);
       else if (/landuse|landcover/.test(id) && t === "fill") m.setPaintProperty(id, "fill-color", R.zemin);
+      else if (t === "line" && /^tunnel_.*rail|^waterway_tunnel/.test(id)) m.setLayoutProperty(id, "visibility", "none"); // yer altındaki metro ve dere sokak gibi görünmesin
+      else if (t === "line" && /rail/.test(id)) m.setPaintProperty(id, "line-color", R.ray);
+      else if (t === "line" && /^waterway/.test(id)) m.setPaintProperty(id, "line-color", R.su);
+      else if (t === "line" && /^park/.test(id)) m.setPaintProperty(id, "line-color", R.park);
+      else if (t === "line" && /^aeroway/.test(id)) m.setPaintProperty(id, "line-color", R.yolK);
       else if (t === "line" && /road|street|highway|bridge|tunnel/.test(id)) m.setPaintProperty(id, "line-color", /casing/.test(id) ? R.yolK : (R.yolT && /minor|service|track|path|pedestrian/.test(id) ? R.yolT : R.yol));
       if (koyu && id === "road_area_pattern") m.setPaintProperty(id, "fill-opacity", 0.25); // MİMAR 1.0.10: yaya alanı beyaz tarama koyuda parlamasın
       if (t === "symbol" && m.getLayoutProperty(id, "text-field")) m.setLayoutProperty(id, "text-field", ["coalesce", ["get", "name:tr"], ["get", "name"]]);

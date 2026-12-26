@@ -42,5 +42,5 @@ export function sesleriSirala(sesler) {
   return [...(sesler || [])].filter((v) => v.lang?.toLowerCase().replace("_", "-").startsWith("tr")).sort((a, b) => puan(b) - puan(a) || String(a.name).localeCompare(String(b.name)));
 }
 
-/** Seçili ses adı (voiceURI) listede varsa o, yoksa en iyisi; hiç tr yoksa null. */
-export function sesSec(sesler, secili) { const l = sesleriSirala(sesler); return l.find((v) => v.voiceURI === secili) || l[0] || null; }
+/** En iyi Türkçe cihaz sesi; hiç yoksa null (tarayıcı kendi seçer). */
+export const sesSec = (sesler) => sesleriSirala(sesler)[0] ?? null;

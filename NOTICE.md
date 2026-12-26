@@ -14,6 +14,5 @@ Bu sürüm yükseklik/eğim verisi içermez.
 Sayfadaki açık kaynak parçalar:
 
 - **MapLibre GL JS** 5.24.1 — BSD-3-Clause — https://github.com/maplibre/maplibre-gl-js
-- **ONNX Runtime Web** 1.20.1 — MIT — https://github.com/microsoft/onnxruntime
-- **zerre-tts** (yapay ses modeli) — Apache-2.0; bildirim: `ses/NOTICE.txt`
+- **Yazgı TTS 1** (yol tarifi sesleri; yapay zekâ ile üretildi, gerçek bir kişiye ait değildir) — © 2026 Erkam Kavak, Apache-2.0 — https://huggingface.co/erkamk/yazgi-tts-1
 - **Inter** yazı tipi — SIL Open Font License 1.1; metin: `yazi/Inter-OFL.txt`

@@ -1,5 +1,37 @@
 [
   {
+    "surum": "1.0.15",
+    "tarih": "2026-12-24",
+    "baslik": "Yeni sesler",
+    "maddeler": [
+      {
+        "metin": "İki yeni akıcı ses: kadın ve erkek",
+        "simge": "ses",
+        "ton": "yeni"
+      },
+      {
+        "metin": "Sesini Ayarlar'dan dinleyip seç",
+        "simge": "ses",
+        "ton": "yeni"
+      },
+      {
+        "metin": "Yol tarifleri daha kısa ve net",
+        "simge": "rota",
+        "ton": "duzeltme"
+      },
+      {
+        "metin": "Ses internet olmadan da çalışır",
+        "simge": "telefon",
+        "ton": "yeni"
+      },
+      {
+        "metin": "Raylar artık yol gibi görünmüyor",
+        "simge": "rota",
+        "ton": "duzeltme"
+      }
+    ]
+  },
+  {
     "surum": "1.0.14",
     "tarih": "2026-12-24",
     "baslik": "Daha güvenilir yol tarifi",

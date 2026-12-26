@@ -1,25 +1,24 @@
 // Yerel veri (hesapsız, tek kaynak = localStorage). KISITLAR 2026-12-13: yalnız kullanıcının seçtiği hedefin adı+koordinatı (Ev/İş/son 10), son konum ve yarım kalan sürüş saklanır;
 // arama yanıtı, liste ve adres alanları saklanmaz. Saf işlevler (DOM yok) birim testlenir.
 export const SON_SAYI = 10;
-export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", sesTur: "noral", sesAd: "", erken: false, duzey: 100, hiz: 1, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, takipS: 10, ekranAcik: true, trafik: false, yakitL: null, yakitTL: null };
+export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", sesKisi: "kadin", duzey: 100, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, takipS: 10, ekranAcik: true, trafik: false, yakitL: null, yakitTL: null };
 
 export function oku(ls, k, v) { try { const s = ls.getItem(k); return s == null ? v : JSON.parse(s); } catch { return v; } }
 export function yaz(ls, k, v) { try { ls.setItem(k, JSON.stringify(v)); } catch { /* depolama dolu/kapalı: ayar bu oturumda kalır */ } }
 
-/** Ayarlar: sapak.ayar (JSON) + eski anahtarlardan (sapak.tema/ayrinti/hiz) tek seferlik göç. */
+/** Ayarlar: sapak.ayar (JSON) + eski anahtarlardan (sapak.tema/ayrinti) tek seferlik göç. */
 export function ayarYukle(ls) {
   const kayit = oku(ls, "sapak.ayar", null);
   if (kayit) return { ...VARSAYILAN, ...kayit };
   const a = { ...VARSAYILAN };
   const eskiTema = ls.getItem("sapak.tema"); if (["sistem", "acik", "koyu"].includes(eskiTema)) a.tema = eskiTema;
   const eskiAyr = ls.getItem("sapak.ayrinti");
-  if (eskiAyr === "YALNIZ_UYARI") a.ses = "uyari"; else if (eskiAyr === "AYRINTILI") a.erken = true;
-  const eskiHiz = Number(ls.getItem("sapak.hiz")); if (eskiHiz >= 0.7 && eskiHiz <= 1.4) a.hiz = eskiHiz;
+  if (eskiAyr === "YALNIZ_UYARI") a.ses = "uyari";
   return a;
 }
 export const ayarKaydet = (ls, a) => yaz(ls, "sapak.ayar", a);
 /** Ses seçimi → core anons ayrıntı düzeyi. */
-export const ayrintiDuzeyi = (a) => (a.ses === "uyari" ? "YALNIZ_UYARI" : a.erken ? "AYRINTILI" : "NORMAL");
+export const ayrintiDuzeyi = (a) => (a.ses === "uyari" ? "YALNIZ_UYARI" : "NORMAL");
 
 const anah = (y) => `${y.lat.toFixed(4)},${y.lon.toFixed(4)}`;
 const temiz = (y, t) => ({ ad: String(y.ad).slice(0, 120), lat: Number(y.lat), lon: Number(y.lon), t });

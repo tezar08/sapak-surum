@@ -3,8 +3,6 @@
 import { hataDinle, hatalar } from "./hata.js";
 import { ORNEK_ROTALAR } from "./veri.js";
 import { Ses } from "./anons.js";
-import { Noral, kurulu as noralKurulu, indir as noralIndir, TOPLAM_MB } from "./noral.js";
-import { sesleriSirala } from "./sesmetin.js";
 import { rotadaKes, uzunluk, mesafe, rotaYonu, aciFark, zoomKademe, ZOOM_KADEME } from "./geo.js";
 import { ARAC_URL } from "./ayar.js";
 import { cizgiVeri, cokCizgiVeri, kullaniciJesti, kumulatif, noktaIndeksi, gecerliSinir, asimMi, uyariZamani, ZAYIF_KONUM_M, metrePiksel0, geceMi, manevraMetni, konumdanHiz, rotaSatirlari, farkMetni, yolMaliyeti, ayarSayi, cikisZamani, departAtYaz } from "./mantik.js";
@@ -379,24 +377,16 @@ izleme.cember = () => arama.cember();
 izleme.boya = (id, ozellik) => harita.getPaintProperty(id, ozellik); // duman: tema boyası okuma
 
 // --- Ses ---
-const ses = new Ses(ayrintiDuzeyi(ayar)); ses.hiz = ayar.hiz; ses.duzey = ayar.duzey / 100; ses.acik = ayar.ses !== "kapali";
-// Nöral ses (Ayarlar › Ses): ilk kullanımda indirilir, sonra çevrimdışı; ölçülen hız > 0,8x ise cihaz sesine düşer.
-ses.tur = ayar.sesTur; ses.sesAd = ayar.sesAd; bilgi.noral = { durum: "yok", yuzde: 0, mb: TOPLAM_MB, rtf: null };
-ses.onDurum = () => { bilgi.noral = { ...bilgi.noral, durum: "yavas", rtf: ses.noral?.rtf }; sayfaCiz(); };
-async function noralYukle() {
-  if (ses.noral?.hazir) return; bilgi.noral.durum = "yukleniyor"; sayfaCiz();
-  try { const n = ses.noral || new Noral(); await n.hazirla(); ses.noral = n; bilgi.noral.durum = "hazir"; } catch { bilgi.noral.durum = "hata"; }
-  sayfaCiz();
+const ses = new Ses(ayrintiDuzeyi(ayar)); ses.duzey = ayar.duzey / 100; ses.acik = ayar.ses !== "kapali";
+/** Kayıtlı ses açılışta kendiliğinden bir kez iner, sonra çevrimdışı çalışır; inene kadar telefonun sesi okur. */
+async function sesYukle() {
+  const ciz = () => { if (sayfa === "ayarlar") sayfaCiz(); }; let son = 0;
+  bilgi.ses = { durum: "iniyor", yuzde: 0 };
+  try { await ses.banka.yukle(ayar.sesKisi, (y) => { bilgi.ses.yuzde = Math.round(y * 100); if (bilgi.ses.yuzde >= son + 5) { son = bilgi.ses.yuzde; ciz(); } }); bilgi.ses = { durum: "hazir", atif: ses.banka.dizin?.atif }; }
+  catch { bilgi.ses = { durum: ses.banka.hazir ? "hazir" : "hata", atif: ses.banka.dizin?.atif }; }
+  ciz();
 }
-async function noralKur() {
-  if (navigator.connection?.type === "cellular" && !confirm(`Doğal ses yaklaşık ${TOPLAM_MB} MB indirir. Mobil veri kullanılsın mı?`)) return;
-  bilgi.noral = { ...bilgi.noral, durum: "iniyor", yuzde: 0 }; sayfaCiz(); ses.kilitAc();
-  try { await noralIndir((y) => { bilgi.noral.yuzde = y; if (sayfa === "ayarlar") sayfaCiz(); }); } catch { bilgi.noral.durum = "hata"; sayfaCiz(); return; }
-  await noralYukle();
-}
-if (ayar.sesTur === "noral") noralKurulu().then((k) => k && noralYukle());
-const sesListe = () => sesleriSirala(globalThis.speechSynthesis?.getVoices?.() || []).map((v) => ({ uri: v.voiceURI, ad: v.name + (v.localService ? "" : " (internet gerekir)") }));
-if (globalThis.speechSynthesis) speechSynthesis.onvoiceschanged = () => sayfaCiz();
+sesYukle();
 const sesTusYaz = () => $("sesTus").setAttribute("aria-pressed", String(ayar.ses !== "kapali"));
 sesTusYaz();
 $("sesTus").onclick = () => { ayar.ses = ayar.ses === "kapali" ? "ac" : "kapali"; ayarUygula("ses"); };
@@ -408,10 +398,9 @@ function surusKur() {
   ses.yeniRota(); sinirKum = null; varisIz.sifirla(); // yeni rota: tekrar süzgeci ve hız sınırı mesafe dizisi eskiyi taşımaz; okunan cümle kesilmez
   anonBas = izleme.anonslar.length; varildi = false; varisSoylendi = false; hizRef = null; hizSon = NaN; surusT0 = Date.now(); toplamM = uzunluk(rota.nokta);
 }
-/** Sürüş başı özet: süre + varış saati (cihaz saati). Ayrıntı "Yalnız uyarılar" ise core susturur. */
+/** Sürüş başı özet: süre ve trafik gecikmesi (varış saati ekranda). Ayrıntı "Yalnız uyarılar" ise core susturur. */
 function baslangicOzeti() {
-  const v = new Date(Date.now() + rota.sureS * 1000);
-  const t = ses.ozet(rota.sureS, v.getHours(), v.getMinutes(), rota.gecikmeS, performance.now());
+  const t = ses.ozet(rota.sureS, rota.gecikmeS, performance.now());
   if (t) izleme.anonslar.push(t);
 }
 /** Rotadan çıkış (yalnız gerçek mod): anons + aynı hedefe yeni rota; 15 sn'de en çok bir deneme. */
@@ -655,7 +644,6 @@ function konumOrnek(p) {
   sonOrnekMs = performance.now(); gpsKayipSoyl = false; yerYaz(p.coords.latitude, p.coords.longitude); dogrulukYaz(p.coords.latitude, p.coords.longitude, p.coords.accuracy); ornek(p.coords.latitude, p.coords.longitude, p.coords.accuracy ?? 0, hizBul(p, sonOrnekMs), sonOrnekMs, p.coords.heading ?? NaN); }
 $("basla").onclick = () => {
   ses.kilitAc(); // iOS: konuşma yalnız dokunuştan sonra açılır
-  ses.onYukle(["Hedefinize ulaştınız"]); // nöral: model ısınır, sabit cümle önceden üretilir (bellek)
   yenidenNo++; yenidenBekliyor = false; sonYenidenMs = -1e9; sonOrnekMs = performance.now(); gpsKayipSoyl = false; // önceki sürüşün saatleri taşınmaz
   surusKur(); baslangicOzeti();
   mod = "surus"; sayfa = null; $("varis").hidden = true; rotaSoluk(false); ekranGoster();
@@ -734,7 +722,7 @@ function sayfaCiz() {
   const kutu = $(`sayfa-${sayfa}`).firstElementChild, y = kutu.scrollTop;
   kutu.innerHTML = sayfa === "yerler" ? yerlerHtml(yerler, new Date(), yerMenu)
     : sayfa === "profil" ? profilHtml(profil, ist, yerler, ayAnahtari(new Date()))
-    : ayarlarHtml(ayar, ayarAlt, { ...bilgi, guncellemeHazir: !!bekleyenSw, wakeLock: "wakeLock" in navigator, trafikVar: GERCEK, sonSayisi: yerler.son.length, sesler: sesListe(), sesSecili: ses.sesSec()?.voiceURI });
+    : ayarlarHtml(ayar, ayarAlt, { ...bilgi, guncellemeHazir: !!bekleyenSw, wakeLock: "wakeLock" in navigator, trafikVar: GERCEK, sonSayisi: yerler.son.length });
   kutu.scrollTop = y;
 }
 function ekranGoster() {
@@ -763,16 +751,15 @@ function altHesapla() {
 const ro = new ResizeObserver(altHesapla); ["rotaPaneli", "surusCubuk"].forEach((k) => ro.observe($(k))); addEventListener("resize", altHesapla);
 
 // --- Ayarlar: her seçenek gerçekten bağlı ---
-const DEGER = { mod: ["car", "pedestrian", "bicycle"], alt: [1, 2, 3], ses: ["ac", "uyari", "kapali"], sesTur: ["noral", "cihaz"], tema: ["sistem", "acik", "koyu"], takipS: [5, 10, 0] };
+const DEGER = { mod: ["car", "pedestrian", "bicycle"], alt: [1, 2, 3], ses: ["ac", "uyari", "kapali"], sesKisi: ["kadin", "erkek"], tema: ["sistem", "acik", "koyu"], takipS: [5, 10, 0] };
 function ayarUygula(k) {
   kaydet();
   if (k === "tema") temaUygula();
   if (k === "bina3b") { bina3bAc(harita, ayar.bina3b); sahneMerkez = null; }
   if (k === "trafik") trafikUygula();
-  if (k === "ses" || k === "erken") { ses.ayrintiDegistir(ayrintiDuzeyi(ayar)); ses.acik = ayar.ses !== "kapali"; if (!ses.acik) ses.sustur(); sesTusYaz(); }
-  if (k === "sesTur") { ses.tur = ayar.sesTur; if (ayar.sesTur === "noral" && !ses.noral?.hazir) noralKurulu().then((v) => v && noralYukle()); }
+  if (k === "ses") { ses.ayrintiDegistir(ayrintiDuzeyi(ayar)); ses.acik = ayar.ses !== "kapali"; if (!ses.acik) ses.sustur(); sesTusYaz(); }
+  if (k === "sesKisi") sesYukle();
   if (k === "duzey") ses.duzey = ayar.duzey / 100;
-  if (k === "hiz") ses.hiz = ayar.hiz;
   if (k === "sinirUyari") sonUyariMs = null;
   if (k === "hizGoster") $("hiz").hidden = !(mod === "surus" && ayar.hizGoster);
   if (k === "ekranAcik" && mod === "surus") ekranKilit(true);
@@ -780,12 +767,12 @@ function ayarUygula(k) {
   sayfaCiz();
 }
 function kaydirici(k, ev) {
-  const r = k.getBoundingClientRect(), min = Number(k.dataset.min), max = Number(k.dataset.max), key = k.dataset.k, adim = key === "duzey" ? 10 : 0.1;
-  const ham = min + Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)) * (max - min), v = Math.round(Math.round(ham / adim) * adim * 10) / 10;
+  const r = k.getBoundingClientRect(), min = Number(k.dataset.min), max = Number(k.dataset.max), key = k.dataset.k, adim = 10;
+  const ham = min + Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)) * (max - min), v = Math.round(ham / adim) * adim;
   const yeni = Math.min(max, Math.max(min, v)); if (yeni === ayar[key]) return; ayar[key] = yeni;
   const p = ((yeni - min) / (max - min)) * 100; k.querySelector(".kdolu").style.width = `${p}%`; k.querySelector(".ktopuz").style.left = `${p}%`; k.setAttribute("aria-valuenow", String(yeni));
-  const d = k.closest(".blok")?.querySelector(".metin .alt"); if (d) d.textContent = key === "hiz" ? `${yeni.toFixed(1).replace(".", ",")}x` : String(yeni);
-  kaydet(); if (key === "duzey") ses.duzey = yeni / 100; else ses.hiz = yeni;
+  const d = k.closest(".blok")?.querySelector(".metin .alt"); if (d) d.textContent = String(yeni);
+  kaydet(); ses.duzey = yeni / 100;
 }
 document.addEventListener("pointerdown", (ev) => { const k = ev.target.closest(".kay[data-k]:not([aria-disabled])"); if (!k) return; k.setPointerCapture(ev.pointerId); k.classList.add("is-surukle"); kaydirici(k, ev); k._s = true; });
 document.addEventListener("pointermove", (ev) => { const k = ev.target.closest?.(".kay[data-k]"); if (k?._s) kaydirici(k, ev); });
@@ -800,7 +787,7 @@ document.addEventListener("click", async (ev) => {
   if ((h = c("[data-sekme]"))) return sekmeAc(h.dataset.sekme);
   if ((h = c(".salter[data-k]:not(:disabled)"))) { ayar[h.dataset.k] = !ayar[h.dataset.k]; return ayarUygula(h.dataset.k); }
   if ((h = c(".seg button[data-k]:not(:disabled)"))) { const k = h.dataset.k; ayar[k] = DEGER[k][Number(h.dataset.i)]; if (k === "mod") aktifMod = ayar.mod; return ayarUygula(k); }
-  if ((h = c("[data-adim]:not(:disabled)"))) { const [k, d] = h.dataset.adim.split(":"), mn = k === "hiz" ? 0.7 : 0, mx = k === "hiz" ? 1.4 : 100; ayar[k] = Math.round(Math.min(mx, Math.max(mn, ayar[k] + Number(d))) * 10) / 10; return ayarUygula(k); }
+  if ((h = c("[data-adim]:not(:disabled)"))) { const [k, d] = h.dataset.adim.split(":"); ayar[k] = Math.min(100, Math.max(0, ayar[k] + Number(d))); return ayarUygula(k); }
   if ((h = c("[data-git]"))) { ayarAlt = h.dataset.git; return sayfaCiz(); }
   if (c("[data-geri]")) { ayarAlt = null; return sayfaCiz(); }
   if ((h = c("[data-islem]"))) return islem(h.dataset.islem);
@@ -825,9 +812,8 @@ function kabukYenile(sw, zamanMs = 30000) {
   return new Promise((ok) => { const k = new MessageChannel(); setTimeout(() => ok(false), zamanMs); k.port1.onmessage = (e) => { k.port1.close(); ok(e.data === true); }; sw.postMessage("kabukYenile", [k.port2]); });
 }
 async function islem(ad) {
-  if (ad === "noralIndir") return noralKur();
+  if (ad === "sesYukle") return sesYukle();
   if (ad === "dinle") { ses.kilitAc(); ses.dene(); return; }
-  if (ad.startsWith("sesAd:")) { ayar.sesAd = ad.slice(6); ses.sesAd = ayar.sesAd; kaydet(); ses.dene(); return sayfaCiz(); }
   if (ad === "sil" && confirm("Son gidilenler silinsin mi? Geri alınamaz.")) { yerler.son = []; yaz(ls, "sapak.son", []); surusKaydiSil(); try { ls.removeItem("sapak.sonKonum"); } catch { /* depo kapalı */ } }
   else if (ad === "onbellek" && confirm("Önbellek temizlensin mi? Uygulama yeniden yüklenir.")) { if (await kabukYenile(navigator.serviceWorker?.controller)) location.reload(); else durum("Yenilenemedi. Bağlantını denetle."); return; }
   else if (ad === "yukle") guncelleYukle();
