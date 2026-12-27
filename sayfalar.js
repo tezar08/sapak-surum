@@ -22,6 +22,7 @@ const G = {
   arac: '<path d="M3.5 14 5.4 8.4A2.2 2.2 0 0 1 7.5 7h9a2.2 2.2 0 0 1 2.1 1.4l1.9 5.6v4.5a1 1 0 0 1-1 1H18a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1z"/><path d="M3.5 14h17"/>',
   kilit: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', bilgi: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 6.6v2.6"/>',
   telefon: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>', git: '<path d="M20 4 3.5 11l7.2 2.3L13 20.5z"/>',
+  ara: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/>',
   uyari: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 14.9v2.5"/>',
   hava: '<path d="M7.5 14.5a4 4 0 0 1-.4-7.98A5.5 5.5 0 0 1 17.6 8.3a3.1 3.1 0 0 1-.6 6.2Z"/><path d="M8.5 17.5l-1 2.5M12.5 17.5l-1 2.5M16.5 17.5l-1 2.5"/>',
 };

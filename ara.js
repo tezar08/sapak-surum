@@ -44,11 +44,14 @@ export function yerleriCoz(j, konum) {
 }
 /** "850 m" / "1,2 km" / "14 km". */
 export const kmYaz = (m) => (m == null ? "–" : m < 1000 ? `${Math.round(m / 10) * 10} m` : `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: m < 10000 ? 1 : 0 }).format(m / 1000)} km`);
-/** Eşleşen kısmı kalın (HTML-güvenli). */
+const HARF = { ı: "i", İ: "i", I: "i", ş: "s", Ş: "s", ğ: "g", Ğ: "g", ü: "u", Ü: "u", ö: "o", Ö: "o", ç: "c", Ç: "c", â: "a", Â: "a", î: "i", Î: "i", û: "u", Û: "u" };
+/** Harf harf sadeleştirir, uzunluk değişmez (vurgulama aynı yeri gösterir): "İstiklâl Cd." → "istiklal cd ". */
+export const sade = (s) => String(s ?? "").replace(/[^a-z0-9]/g, (c) => HARF[c] ?? (/[A-Z]/.test(c) ? c.toLowerCase() : c.length === 1 && /\p{L}/u.test(c) ? c : " "));
+/** Yazılan her sözün addaki yeri kalın (HTML-güvenli; söz başında aranır, Türkçe harf farkı sayılmaz). */
 export function vurgula(ad, q) {
-  const k = String(q ?? "").trim(), a = ad.toLocaleLowerCase("tr-TR"), i = k ? a.indexOf(k.toLocaleLowerCase("tr-TR")) : -1;
-  if (i < 0 || a.length !== ad.length) return e(ad);
-  return `${e(ad.slice(0, i))}<b>${e(ad.slice(i, i + k.length))}</b>${e(ad.slice(i + k.length))}`;
+  const a = " " + sade(ad), kalin = new Uint8Array(ad.length); if (a.length !== ad.length + 1) return e(ad);
+  for (const k of sade(q).split(" ").filter(Boolean)) { const i = a.indexOf(" " + k); if (i >= 0) kalin.fill(1, i, i + k.length); }
+  let h = ""; for (let i = 0; i < ad.length;) { let j = i; while (j < ad.length && kalin[j] === kalin[i]) j++; const p = e(ad.slice(i, j)); h += kalin[i] ? `<b>${p}</b>` : p; i = j; } return h;
 }
 /** Yakın arama yarıçapları (Worker /yakin en çok 30 km). */
 export const YARICAP = [5000, 15000, 30000];

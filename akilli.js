@@ -18,6 +18,17 @@ export function bilinenHedef(liste, simdi, konum) {
   if (!en || en.length < EN_AZ || en.length / l.length < PAY) return null; const k = en.at(-1); return mesafe(konum, k.h) > YAKIN_M ? { ad: k.ad, lat: k.h[0], lon: k.h[1] } : null;
 }
 
+/** Yazmadan tahmin: geçmişteki hedeflerden şimdi gidilmesi en olası n yer { ad, lat, lon }. Puan: gün tipi, saat yakınlığı, buradan çıkılmış olması, tazelik. Bulunduğun yer önerilmez. */
+export function siradakiler(liste, simdi, konum, n = 3) {
+  const s = new Date(simdi), sonu = (d) => d.getDay() % 6 === 0, saat = (d) => d.getHours() + d.getMinutes() / 60, oy = new Map();
+  for (const k of gecmisTemiz(liste)) {
+    if (konum && mesafe(konum, k.h) <= YAKIN_M) continue; const d = new Date(k.t), f = Math.abs(saat(d) - saat(s)), fark = Math.min(f, 24 - f), a = anahtar(k.h);
+    const p = (sonu(d) === sonu(s) ? 1 : 0.4) * (0.15 + Math.exp(-(fark * fark) / 4)) * (konum && mesafe(k.b, konum) <= BAS_M ? 2 : 1) * Math.exp(-Math.max(0, simdi - k.t) / (45 * 86400000));
+    oy.set(a, { p: (oy.get(a)?.p ?? 0) + p, k });
+  }
+  return [...oy.values()].sort((a, b) => b.p - a.p).slice(0, n).map(({ k }) => ({ ad: k.ad, lat: k.h[0], lon: k.h[1] }));
+}
+
 // Sürüşte daha hızlı yol: arada bir aynı hedefe taze rota sorulur; yalnız şimdiki yolun taze süresi de biliniyorsa karşılaştırılır (tahmin kıyaslanmaz).
 export const HIZLI = { araMs: 8 * 60000, enAzKalanM: 8000, donuseM: 600, kazancS: 300, pay: 0.1, enM: 60, payM: 150 };
 const KX = 111320, uzakM = (p, a, b) => { const k = Math.cos((p[0] * Math.PI) / 180), x = (q) => [(q[1] - p[1]) * KX * k, (q[0] - p[0]) * KX], [ax, ay] = x(a), [bx, by] = x(b), dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(ax + t * dx, ay + t * dy); };

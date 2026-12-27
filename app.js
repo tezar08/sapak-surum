@@ -75,7 +75,7 @@ function yaziUygula() { document.documentElement.dataset.yazi = ayar.buyukYazi ?
 function temaUygula() {
   const t = document.documentElement.dataset.tema = etkinTema();
   if (!temaParam) try { ls.setItem("sapak.temaSon", t); } catch { /* depo dolu/kapalı: tema-erken.js sistem temasına düşer */ }
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = renk("--zemin"); }); // kenarlar uygulama temasında (telefonun teması değil)
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = renk("--zemin"); }); globalThis.SapakAndroid?.tema(renk("--zemin"), renk("--beton"), document.documentElement.dataset.tema === "acik"); // kenarlar uygulama temasında (telefonun teması değil)
   if (harita && haritaStil !== etkinTema()) { haritaStil = etkinTema(); harita.setStyle(STIL); }
 }
 
@@ -181,7 +181,7 @@ harita.on("style.load", async () => {
   if (mod === "surus") poi.surusKipi(harita, true);
   yolGor.gorunum();
 });
-harita.on("load", () => { izleme.haritaHazir = true; sigdir(); parkCiz(); });
+harita.on("load", () => { izleme.haritaHazir = true; setTimeout(() => arama.hazirla(), 2500); sigdir(); parkCiz(); });
 function sigdir(sure = 0) {
   if (!rota) return;
   const b = new maplibregl.LngLatBounds(); (mod === "rotalar" && liste.length ? liste : [rota]).forEach((r) => r.nokta.forEach(([la, lo]) => b.extend([lo, la]))); // seçim ekranında alternatifler de kadrajda
@@ -408,7 +408,9 @@ async function hedefSec(h, modDegisti) {
 
 // --- Tam ekran arama (araekran.js): konum yalnız izin zaten verilmişse sessizce alınır ---
 const konumSessiz = () => (param.get("konum") ? konumAl() : (navigator.permissions?.query({ name: "geolocation" }) ?? Promise.reject()).then((p) => (p.state === "granted" ? konumAl() : null))).catch(() => null);
-const arama = aramaKur({ $, harita, maplibregl, yerler, aracGet, konumAl, konumSessiz, ispark: isparkAl, puck: puckYaz, yerSec: (y) => yerAc(y), sakla: (k) => yaz(ls, `sapak.${k}`, yerler[k]), ekranYenile: () => { ekranGoster(); sayfaCiz(); } });
+const arama = aramaKur({ $, harita, maplibregl, yerler, aracGet, konumAl, konumSessiz, ispark: isparkAl, gecmis: () => oku(ls, "sapak.gecmis", []), puck: puckYaz, yerSec: (y) => yerAc(y), sakla: (k) => yaz(ls, `sapak.${k}`, yerler[k]), ekranYenile: () => { ekranGoster(); sayfaCiz(); } });
+
+izleme.dizin = () => arama.dizin; // test: telefondaki yer sayısı
 
 // --- Yer kartı: arama ve geçmişten seçilen yer önce kartta; "Rota" yolu ister ---
 let yer = null, yerIsaret = null;
@@ -623,6 +625,8 @@ function goster(a, gercek = null) {
   yolGor.iste(a.ilerlemeM); payOlc(); if (!kareNo) kare();
   const kalanS = kalanSure(rota, a.ilerlemeM, toplamM);
   $("kSure").textContent = sureYazi(kalanS); $("kKm").textContent = kmYazi(a.kalanRotaM); $("kVaris").textContent = saatYazi(Date.now() + kalanS * 1000);
+  // Android Auto: kısa özet; "Bitir" oradan #surusBitir'e gelir
+  globalThis.SapakAndroid?.surus(JSON.stringify({ tur: man?.tur ?? "duz", mesafeM: kalan, sokak: man ? manevraMetni(man) : "", sonrakiTur: m[2 + idx]?.tur ?? "", seritler: (man?.seritler ?? []).slice(0, 6).map((x) => ({ yon: seritYonu(x.izlenen || x.yonler?.[0] || ""), on: !!x.izlenen })), kalanM: Math.round(a.kalanRotaM), kalanS: Math.round(kalanS), hedefAd: hedef?.ad ?? "" }));
   durum(a.sapti ? (GERCEK ? "Yeni yol aranıyor…" : "Rotadan çıktınız. Canlı rota yok (örnek veri).") : a.zayif ? "Konum zayıf" : "", !!a.sapti);
 }
 let sinirKum = null, sonUyariMs = null; // rota nokta mesafeleri (sınır indeksi için), son sesli uyarı zamanı
@@ -736,6 +740,7 @@ function benzetim() {
 // Ekranı açık tut (Wake Lock): yalnız sürüşte ve ayar açıksa.
 let kilit = null;
 async function ekranKilit(ac) {
+  if (!ac) globalThis.SapakAndroid?.surus(""); // sürüş bitti: araç ekranı ve bildirim kapanır
   try { if (ac && ayar.ekranAcik && "wakeLock" in navigator) kilit = await navigator.wakeLock.request("screen"); else { await kilit?.release(); kilit = null; } } catch { /* izin/Pil tasarrufu: sürüş etkilenmez */ }
 }
 // Arka plandan dönüş (sürüş sürüyor): iOS/Android arka planda watchPosition'ı donduruyor/öldürüyor ve ses kuyruğu eskiyor.

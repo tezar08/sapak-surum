@@ -12,4 +12,20 @@
     document.documentElement.classList.add("eski-kurulum"); olc(); addEventListener("resize", olc);
   }
   if (navigator.standalone) document.documentElement.classList.add("ios-kurulu");
+  // Android uygulaması (MainActivity.kt): tarayıcıda olan, uygulama penceresinde olmayan parçalar telefonun kendisine bağlanır.
+  var a = window.SapakAndroid; if (!a) return;
+  var kur = function (ad, d) { Object.defineProperty(navigator, ad, { value: d, configurable: true }); };
+  kur("canShare", function () { return true; });
+  kur("share", function (v) { if (v.files) return v.files[0].text().then(function (m) { a.dosya(v.files[0].name, m); }); a.paylas([v.text, v.url].filter(Boolean).join("\n")); return Promise.resolve(); });
+  kur("wakeLock", { request: function () { a.ekran(true); return Promise.resolve({ release: function () { a.ekran(false); return Promise.resolve(); } }); } });
+  if (!window.speechSynthesis) { // yedek ses: telefonun kendi sesi (Ses.kt)
+    var soz = null;
+    window.SpeechSynthesisUtterance = function (m) { this.text = m; this.volume = 1; };
+    window.speechSynthesis = { getVoices: function () { return []; }, cancel: function () { soz = null; a.sus(); }, speak: function (u) { if (u.volume > 0) { soz = u; a.konus(u.text, u.volume); } } };
+    window.__sozBitti = function () { var u = soz; soz = null; if (u && u.onend) u.onend(); };
+  }
+  window.__sapakGeri = function () { // geri tuşu: en üstteki açık pencereyi ya da sayfayı kapatır; ana ekranda ve sürüşte uygulama arkaya gider
+    var d = ["#soruVaz", "#yerDuzKapat", "#guncelSonra", "#yenilik .dug-1", "#sayfa-ara .sd", ".ust .sd", "#yerKapat", "#geri"].map(function (s) { return document.querySelector(s); }).find(function (x) { return x && x.getClientRects().length; });
+    if (d) d.click(); return !!d;
+  };
 })();

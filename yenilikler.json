@@ -1,5 +1,37 @@
 [
  {
+  "surum": "1.2.1",
+  "tarih": "2026-12-28",
+  "baslik": "Arama artık tahmin ediyor",
+  "simge": "ara",
+  "maddeler": [
+   {
+    "metin": "Yazmadan öneri",
+    "satir": "Bu saatte nereye gittiğini bilir, önüne getirir",
+    "simge": "son",
+    "ton": "yeni"
+   },
+   {
+    "metin": "İlk harften sonuç",
+    "satir": "Yazarken anında çıkar, internet beklemez",
+    "simge": "ara",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Yanlış yazsan da bulur",
+    "satir": "Harf hatasını düzeltir, en yakını üste koyar",
+    "simge": "yerler",
+    "ton": "duzeltme"
+   },
+   {
+    "metin": "Android uygulaması",
+    "satir": "iPhone ile aynı ekranlar, aynı sesler",
+    "simge": "harita",
+    "ton": "yeni"
+   }
+  ]
+ },
+ {
   "surum": "1.2.0",
   "tarih": "2026-12-27",
   "baslik": "Konum daha sağlam",
