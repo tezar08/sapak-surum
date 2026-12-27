@@ -63,7 +63,8 @@ let temaKonum = sonYerVar ? sonYer : [41.01, 28.97], sonYerMs = -1e9;
 function yerYaz(lat, lon) {
   temaKonum = [lat, lon];
   if (performance.now() - sonYerMs < 30000) return;
-  sonYerMs = performance.now(); try { yaz(ls, "sapak.sonKonum", [Number(lat.toFixed(4)), Number(lon.toFixed(4))]); } catch { /* depo dolu: yalnız açılış kolaylığı */ }
+  const ilk = !(sonYerMs > 0); sonYerMs = performance.now(); try { yaz(ls, "sapak.sonKonum", [Number(lat.toFixed(4)), Number(lon.toFixed(4))]); } catch { /* depo dolu: yalnız açılış kolaylığı */ }
+  if (ilk && sayfa === "yerler") sayfaCiz(); // uzaklıklar konum gelince yazılır
 }
 const simdi = () => (param.get("simdi") ? new Date(param.get("simdi")) : new Date());
 const etkinTema = () => temaParam || (ayar.tema === "sistem" ? (geceMi(simdi(), temaKonum[0], temaKonum[1]) ? "koyu" : "acik") : ayar.tema);
@@ -827,7 +828,7 @@ $("tahmin").onclick = () => { if (tahmin) hedefSec({ ...tahmin.h, ad: $("tahminA
 $("cipOrnek").onclick = () => { rota = ORNEK_ROTALAR[0]; rotalariGoster(ORNEK_ROTALAR, "Karaköy (örnek)"); };
 
 // --- Yerler / Profil / Ayarlar (alt sayfanın orta kademesinden açılır) ---
-function sekmeAc(k) { sayfa = k === "harita" ? null : k; if (k !== "ayarlar") ayarAlt = null; yerMenu = -1; if (mod !== "acilis") { mod = "acilis"; } ekranGoster(); sayfaCiz(); if (k === "ayarlar" || k === "profil") bilgiYukle(); }
+function sekmeAc(k) { sayfa = k === "harita" ? null : k; if (k !== "ayarlar") ayarAlt = null; yerMenu = -1; yerDuzen = yerHepsi = false; if (mod !== "acilis") { mod = "acilis"; } ekranGoster(); sayfaCiz(); if (k === "ayarlar" || k === "profil") bilgiYukle(); }
 // Tek kaynak yenilikler.json (kur.mjs dist'e kopyalar, SW kabuğunda): sürüm = ilk girdi; güncellemeden sonraki ilk açılışta o sürümün maddeleri bir kez.
 async function yenilikYukle() {
   try { bilgi.yenilikler = await (await fetch("yenilikler.json")).json(); bilgi.surum = bilgi.yenilikler[0]?.surum ?? null; } catch { /* önbellekte de yok: sürüm satırı "–" */ }
@@ -866,12 +867,14 @@ async function bilgiYukle() {
   try { const s = await navigator.storage?.estimate?.(); bilgi.onbellekMB = s?.usage != null ? Math.round(s.usage / 1048576) : null; } catch { bilgi.onbellekMB = null; }
   sayfaCiz();
 }
+let yerDuzen = false, yerHepsi = false, ornekArac = null; // Yerler: Düzenle açık mı; Sürüş ayarı örneğindeki araç
 function sayfaCiz() {
   if (!sayfa) return;
   const kutu = $(`sayfa-${sayfa}`).firstElementChild, y = kutu.scrollTop;
-  kutu.innerHTML = sayfa === "yerler" ? yerlerHtml(yerler, new Date(), yerMenu)
+  kutu.innerHTML = sayfa === "yerler" ? yerlerHtml(yerler, new Date(), yerMenu, { konum: sonKonum ?? (sonYerMs > 0 ? oku(ls, "sapak.sonKonum", null) : null), duzen: yerDuzen, hepsi: yerHepsi })
     : sayfa === "profil" ? profilHtml(profil, ist, yerler, ayAnahtari(new Date()))
     : ayarlarHtml(ayar, ayarAlt, { ...bilgi, guncellemeHazir: !!bekleyenSw, wakeLock: "wakeLock" in navigator, trafikVar: GERCEK, sonSayisi: yerler.son.length });
+  const orn = kutu.querySelector("[data-ornek-arac]"); if (orn?.dataset.ornekArac) { ornekArac ??= new AracIsaret(); orn.append(ornekArac.el); ornekArac.ciz(...orn.dataset.ornekArac.split(",").map(Number), document.documentElement.dataset.tema === "koyu"); ornekArac.ac(ayar.arac, ayar.aracRenk); }
   kutu.querySelectorAll("[data-arac]").forEach((b) => kucukCiz(b.firstElementChild, b.dataset.arac, ayar.aracRenk));
   kutu.scrollTop = y;
 }
@@ -978,6 +981,8 @@ document.addEventListener("click", async (ev) => {
   if (c("[data-geri]")) { ayarAlt = null; return sayfaCiz(); }
   if ((h = c("[data-islem]"))) return islem(h.dataset.islem);
   if ((h = c("[data-yer]"))) { const k = h.dataset.yer, y = k === "ev" ? yerler.ev : k === "is" ? yerler.is : yerler[k.startsWith("kayit:") ? "kayit" : "son"][Number(k.split(":")[1])]; return y ? hedefSec(y) : arama.ac(k, true); }
+  if (c("[data-hepsi]")) { yerHepsi = true; return sayfaCiz(); }
+  if (c("[data-duzen]")) { yerDuzen = !yerDuzen; return sayfaCiz(); }
   if (c("[data-fav-ekle]")) return favoriEkle(); if ((h = c("[data-fav-duz]"))) return favoriAc(yerler.kayit[Number(h.dataset.favDuz)]);
   if ((h = c("[data-yer-ac]"))) return arama.ac(h.dataset.yerAc, true); // Ev/İş boşken ekle, doluyken değiştir
   if ((h = c("[data-park]"))) {

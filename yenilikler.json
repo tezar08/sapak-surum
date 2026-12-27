@@ -1,5 +1,31 @@
 [
  {
+  "surum": "1.2.2",
+  "tarih": "2026-12-28",
+  "baslik": "Yerlerin tek levhada",
+  "simge": "yerler",
+  "maddeler": [
+   {
+    "metin": "Yerler levhada",
+    "satir": "Ev, iş ve favoriler, yanında uzaklığı",
+    "simge": "yerler",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Sürüş ayarında örnek",
+    "satir": "Hız, kamera ve yön örnekte görünür",
+    "simge": "git",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Park yerine tek dokunuş",
+    "satir": "Arabaya yürü düğmesi, yanında uzaklık",
+    "simge": "park",
+    "ton": "duzeltme"
+   }
+  ]
+ },
+ {
   "surum": "1.2.1",
   "tarih": "2026-12-28",
   "baslik": "Arama artık tahmin ediyor",
