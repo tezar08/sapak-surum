@@ -1,7 +1,7 @@
 // Yerel veri (hesapsız, tek kaynak = localStorage). KISITLAR 2026-12-13: yalnız kullanıcının seçtiği hedefin adı+koordinatı (Ev/İş/son 10), son konum ve yarım kalan sürüş saklanır;
 // arama yanıtı, liste ve adres alanları saklanmaz. Saf işlevler (DOM yok) birim testlenir.
 export const SON_SAYI = 10;
-export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", sesKisi: "kadin", duzey: 100, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, takipS: 10, ekranAcik: true, trafik: false, yakitL: null, yakitTL: null };
+export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", sesKisi: "kadin", duzey: 100, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, takipS: 10, yon: "surus", buyukYazi: false, ekranAcik: true, trafik: false, yakitL: null, yakitTL: null };
 
 export function oku(ls, k, v) { try { const s = ls.getItem(k); return s == null ? v : JSON.parse(s); } catch { return v; } }
 export function yaz(ls, k, v) { try { ls.setItem(k, JSON.stringify(v)); } catch { /* depolama dolu/kapalı: ayar bu oturumda kalır */ } }

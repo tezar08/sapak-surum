@@ -64,3 +64,11 @@ export function daireSinir(lat, lon, r) {
   const dl = (r / R_DUNYA) / RAD, dn = dl / Math.cos(lat * RAD);
   return [[lon - dn, lat - dl], [lon + dn, lat + dl]];
 }
+
+/** Yapıştırılan koordinat ya da harita bağlantısı → { lat, lon }; değilse null. Kısa bağlantı (maps.app.goo.gl) açılmadan çözülemez. */
+export function koordinatCoz(metin) {
+  let s = String(metin ?? "").trim(); try { s = decodeURIComponent(s); } catch { /* bozuk kaçış: olduğu gibi */ }
+  const S = "(-?\\d{1,3}[.,]\\d{3,})", al = (re, ters) => { const m = re.exec(s); if (!m) return null; const [a, b] = [m[1], m[2]].map((x) => Number(x.replace(",", "."))); return ters ? [b, a] : [a, b]; };
+  const p = al(new RegExp(`!3d${S}!4d${S}`)) ?? al(new RegExp(`mlat=${S}&mlon=${S}`)) ?? (/yandex/i.test(s) ? al(new RegExp(`[?&]ll=${S},${S}`), true) : null) ?? al(new RegExp(`(?:[?&](?:q|ll|query|daddr|destination)=|geo:|@)${S},${S}`)) ?? al(new RegExp(`^${S}(?:\\s*,\\s*|\\s+|;\\s*)${S}$`));
+  return p && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180 ? { lat: p[0], lon: p[1] } : null;
+}

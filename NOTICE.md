@@ -5,6 +5,7 @@ Sapak APK'sı ve bu sayfa şu veri ve hizmetleri kullanır:
 - **Yol verisi:** © OpenStreetMap katkıcıları, Open Database License (ODbL) 1.0 — https://www.openstreetmap.org/copyright
   Kaynak: BBBike İstanbul çıkarımı (download.bbbike.org). Değiştirildi: kavşaklardan bölünmüş kenarlar, 0,1° karolar, ikili biçim.
   Türetilmiş veritabanı APK içinde `assets/yol/` altındadır (`assets/yol/LISANS`). Yeniden üretim: `python tools/yolveri/yolveri.py --kaynak yok` (girdi: aynı BBBike çıkarımı). İsteyene türetilmiş veritabanı ODbL 4.4 uyarınca sağlanır.
+  Bu sayfadaki `yol/<sürüm>/` klasörü aynı kaynaktan türetilmiş yol yüzeyi karolarıdır (ODbL 1.0); yeniden üretim girdisi ve yöntemi isteyene verilir.
 - **Harita karoları:** © OpenFreeMap, © OpenMapTiles, © OpenStreetMap katkıcıları.
 - **Arama, rota ve trafik:** © TomTom (çevrimiçi hizmet; veri APK'da saklanmaz).
 - **Hava:** Open-Meteo (CC BY 4.0).
@@ -15,4 +16,4 @@ Sayfadaki açık kaynak parçalar:
 
 - **MapLibre GL JS** 5.24.1 — BSD-3-Clause — https://github.com/maplibre/maplibre-gl-js
 - **Yazgı TTS 1** (yol tarifi sesleri; yapay zekâ ile üretildi, gerçek bir kişiye ait değildir) — © 2026 Erkam Kavak, Apache-2.0 — https://huggingface.co/erkamk/yazgi-tts-1
-- **Inter** yazı tipi — SIL Open Font License 1.1; metin: `yazi/Inter-OFL.txt`
+- **Overpass** yazı tipi — SIL Open Font License 1.1; metin: `yazi/Overpass-OFL.txt`

@@ -15,6 +15,8 @@ const etiketsiz = (s) => String(s ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g,
 
 /** Bölüm noktası [startPointIndex, endPointIndex] rotanın TÜM noktalarına göre; talimatın pointIndex'i ile aynı eksen. */
 const bolumBul = (bolumler, tur, pi) => bolumler.find((b) => b.sectionType === tur && pi >= (b.startPointIndex ?? 0) && pi <= (b.endPointIndex ?? -1));
+/** Yol numarası levhadaki gibi ("O-3", "D-100"); yoksa boş. Avrupa (E) numarası levhada ikincil olduğundan atlanır. */
+const yolNo = (l) => { for (const x of Array.isArray(l) ? l : []) { const m = /^\s*([OD])\s*-?\s*(\d{1,3})\b/i.exec(typeof x === "string" ? x : x?.text ?? ""); if (m) return `${m[1].toUpperCase()}-${m[2]}`; } return ""; };
 
 export function rotalariCoz(j) {
   const dizi = j?.routes;
@@ -27,13 +29,14 @@ export function rotalariCoz(j) {
       const serit = bolumBul(bolumler, "LANES", pi)?.lanes?.map((x) => ({ yonler: x.directions ?? [], izlenen: x.follow || null }));
       return {
         tur: turu(m), ok: okAnahtar(m, turu(m)), sokak: o.street || "", mesaj: etiketsiz(o.message), mesafeM: sayi(o.routeOffsetInMeters), sureS: Number.isFinite(o.travelTimeInSeconds) ? o.travelTimeInSeconds : null, kod: m,
-        levha: o.signpostText ?? "", cikisNo: o.exitNumber ?? "", kavsak: sayi(o.roundaboutExitNumber),
+        levha: o.signpostText ?? "", cikisNo: o.exitNumber ?? "", kavsak: sayi(o.roundaboutExitNumber), yolNo: yolNo(o.roadNumbers),
         seritler: serit ?? [], otoyol: !!bolumBul(bolumler, "MOTORWAY", pi),
       };
     });
     const sinirlar = bolumler.filter((b) => b.sectionType === "SPEED_LIMIT" && Number.isFinite(b.maxSpeedLimitInKmh)).map((b) => ({ bas: b.startPointIndex ?? 0, son: b.endPointIndex ?? -1, kmh: b.maxSpeedLimitInKmh }));
+    const trafik = bolumler.filter((b) => b.sectionType === "TRAFFIC").map((b) => ({ bas: b.startPointIndex ?? 0, son: b.endPointIndex ?? -1, sn: sayi(b.delayInSeconds), duzey: sayi(b.magnitudeOfDelay), tur: b.simpleCategory ?? "OTHER" })).filter((b) => b.son > b.bas);
     const s = r.summary ?? {};
-    return { ad: i === 0 ? "Önerilen" : `Alternatif ${i}`, nokta, mesafeM: sayi(s.lengthInMeters), sureS: sayi(s.travelTimeInSeconds), gecikmeS: sayi(s.trafficDelayInSeconds), manevralar, sinirlar, ucretli: bolumler.some((b) => /^TOLL/.test(b.sectionType)), feribot: bolumler.some((b) => b.sectionType === "FERRY") };
+    return { ad: i === 0 ? "Önerilen" : `Alternatif ${i}`, nokta, mesafeM: sayi(s.lengthInMeters), sureS: sayi(s.travelTimeInSeconds), gecikmeS: sayi(s.trafficDelayInSeconds), manevralar, sinirlar, trafik, ucretli: bolumler.some((b) => /^TOLL/.test(b.sectionType)), feribot: bolumler.some((b) => b.sectionType === "FERRY") };
   }).filter((r) => r.nokta.length >= 2 && r.manevralar.length >= 2);
   if (!liste.length) throw new Error("Bu iki nokta arasında rota bulunamadı.");
   return liste;

@@ -73,6 +73,23 @@ export function rotaSatirlari(liste) {
   }));
 }
 
+const DONUS = (m) => m.tur === "sag" || m.tur === "sol" || m.ok === "kavsak" || m.ok === "uturn";
+/** Rotanın en uzun gidilen numaralı yolu ("O-3"); hiçbiri rotanın beşte birini tutmuyorsa boş. */
+export function anaYol(r) {
+  const top = new Map(); (r.manevralar ?? []).forEach((m, i, a) => { if (m.yolNo) top.set(m.yolNo, (top.get(m.yolNo) ?? 0) + Math.max(0, (a[i + 1]?.mesafeM ?? r.mesafeM) - m.mesafeM)); });
+  const [no, m] = [...top].sort((a, b) => b[1] - a[1])[0] ?? []; return m >= r.mesafeM / 5 ? no : "";
+}
+/** Rota satırındaki yol şeridi: { yogun: [[bas, son, düzey]], donus: [yer] } (yerler rota boyunun 0..1 oranı) ve tek neden: { tur: acik | yogun | calisma | kapali, dk, sokak }. kum: rota noktalarının birikimli metresi. */
+export function rotaSeridi(r, kum) {
+  const boy = kum.at(-1) || 1, yer = (i) => Math.min(1, (kum[Math.min(i, kum.length - 1)] ?? 0) / boy), olay = r.trafik ?? [];
+  const yogun = olay.filter((t) => t.duzey >= 2).map((t) => [yer(t.bas), yer(t.son), t.duzey]), donus = (r.manevralar ?? []).filter(DONUS).map((m) => Math.min(1, m.mesafeM / (r.mesafeM || 1)));
+  const en = olay.reduce((a, t) => ((t.tur === "ROAD_CLOSURE") - (a?.tur === "ROAD_CLOSURE") || t.sn - (a?.sn ?? -1)) > 0 ? t : a, null), dk = Math.round((en?.sn ?? 0) / 60);
+  if (!en || (en.tur !== "ROAD_CLOSURE" && dk < 2)) return { yogun, donus, neden: { tur: r.gecikmeS >= 180 ? "yogun" : "acik", dk: Math.round((r.gecikmeS ?? 0) / 60), sokak: "" } };
+  const m0 = kum[Math.min(en.bas, kum.length - 1)] ?? 0, sokak = (r.manevralar ?? []).findLast((m) => m.sokak && m.mesafeM <= m0 + 30)?.sokak ?? "";
+  return { yogun, donus, neden: { tur: { ROAD_CLOSURE: "kapali", ROAD_WORK: "calisma" }[en.tur] ?? "yogun", dk, sokak } };
+}
+export const nedenMetni = ({ tur, dk, sokak }) => (tur === "acik" ? "Yol açık" : [{ yogun: "Yoğun", calisma: "Yol çalışması", kapali: "Kapalı yol" }[tur], sokak].filter(Boolean).join(": ") + (dk >= 1 ? ` +${dk} dk` : ""));
+
 /** Yol maliyeti (TL): km × tüketim/100 × fiyat, tam sayıya yuvarlanır. Tüketim ya da fiyat boş/geçersizse null (gösterme). */
 export const yolMaliyeti = (mesafeM, litre100, fiyat) => (litre100 > 0 && fiyat > 0 && mesafeM > 0 ? Math.round((mesafeM / 1000) * (litre100 / 100) * fiyat) : null);
 /** Ayar kutusundaki "6,5" → 6.5; boş ya da aralık dışı → null (alan temizlenir). */

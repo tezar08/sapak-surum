@@ -2,7 +2,7 @@
 // Saklanan yalnız kullanıcının SEÇTİĞİ yer (Ev/İş/son/kayıtlı); sorgu metni ve arama yanıtı yalnız bellekte.
 import { e, sekmeSimge } from "./sayfalar.js";
 import { goreceTarih, geriKoy } from "./depo.js";
-import { KATEGORILER, katBul, yerleriCoz, konumaGore, kmYaz, vurgula, YARICAP, sonrakiYaricap, daire, daireSinir } from "./ara.js";
+import { KATEGORILER, katBul, yerleriCoz, konumaGore, kmYaz, vurgula, YARICAP, sonrakiYaricap, daire, daireSinir, koordinatCoz } from "./ara.js";
 
 const GL = {
   kayitli: '<path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/>', ara: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/>',
@@ -156,7 +156,8 @@ export function aramaKur(dep) {
     } catch (err) { if (no !== d.no) return; d.durum = hataTur(err); d.kota = d.durum === "kota"; }
     clearTimeout(iskZ); ciz();
   }
-  girdi.oninput = () => {
+  girdi.oninput = (ev) => {
+    if (ev?.inputType === "insertFromPaste" || girdi.value.includes("://")) { const k = koordinatCoz(girdi.value); if (k) { clearTimeout(zaman); ++d.no; d.kip = "ana"; return git({ ad: "Gönderilen konum", ...k }); } } // yapıştırılan koordinat ya da harita bağlantısı
     if (d.kip === "kat") { ++d.no; isaretTemizle(); d.kip = "ana"; d.kat = null; }
     clearTimeout(zaman); d.q = girdi.value; d.durum = null;
     if (d.q.trim().length < 3) { ++d.no; clearTimeout(iskZ); ciz(); return; }

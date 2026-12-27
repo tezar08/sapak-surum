@@ -112,14 +112,16 @@ const ROTA_ALTI = "poi-sapak";
     // Üç katman, zoom eşiği minzoom ile: öncelikli z14.5 · olağan z16 · adsız/yer z17. Sürüşte (surus) etiket zorunlu: text-optional false →
     // etiketi yerleşemeyen POI'nin dairesi de çizilmez (MİMAR düzeltme 4). Gezinmede eski davranış (etiket isteğe bağlı, zoomla açılır).
     // MİMAR 1.0.9: açılış zoomunda (~13,5) etiket yığılmasın → yalnız sürücü için kritik POI (hastane, durak, akaryakıt: o<=3) z15'te; eczane/şarj/otopark/tren dahil dükkân, yemek, genel POI z16'dan.
-    const KAT = [[ROTA_ALTI, 15, ['<=', ['get', 'o'], 3], 15, 1.55], [ROTA_ALTI + '-olagan', 16, ['all', ['>', ['get', 'o'], 3], ['<', ['get', 'o'], 30]], 16.5, 1.35], [ROTA_ALTI + '-yer', 17, ['>=', ['get', 'o'], 30], 17.5, 1.35]];
+    KAT = [[ROTA_ALTI, 15, ['<=', ['get', 'o'], 3], 15, 1.55], [ROTA_ALTI + '-olagan', 16, ['all', ['>', ['get', 'o'], 3], ['<', ['get', 'o'], 30]], 16.5, 1.35], [ROTA_ALTI + '-yer', 17, ['>=', ['get', 'o'], 30], 17.5, 1.35]];
+    ETIKET = (z) => (surus ? ['get', 'ad'] : ['step', ['zoom'], '', z, ['get', 'ad']]);
+    yolYazi = new Map(m.getStyle().layers.filter((l) => /^highway-name/.test(l.id)).map((l) => [l.id, m.getLayoutProperty(l.id, 'text-size')]));
     for (const [id, mz, filtre, etiketZ, ofs] of KAT) m.addLayer({ id, type: 'symbol', source: 'poi-sapak', minzoom: mz, filter: filtre,
       layout: {
         'symbol-sort-key': ['get', 'o'], 'symbol-z-order': 'auto',
         'icon-image': id === ROTA_ALTI ? ['concat', ['get', 's'], '-b'] : ['get', 's'],
         'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.8, 16, 1], 'icon-padding': 4, 'icon-allow-overlap': false, 'icon-optional': false,
         'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport',
-        'text-field': surus ? ['get', 'ad'] : ['step', ['zoom'], '', etiketZ, ['get', 'ad']],
+        'text-field': ETIKET(etiketZ),
         'text-font': ['Noto Sans Bold'], 'text-size': id === ROTA_ALTI + '-olagan' ? ['interpolate', ['linear'], ['zoom'], 15, 12.5, 16, 12, 17, 14] : ['interpolate', ['linear'], ['zoom'], 15, 12.5, 17, 14], // olağan POI z16'da 12 (yer adlarının altında kalsın)
         'text-variable-anchor': CAPA[T], 'text-radial-offset': ofs, 'text-justify': 'auto', 'text-max-width': 8, 'text-optional': !surus,
         'text-padding': 8, 'text-letter-spacing': 0.01, 'text-pitch-alignment': 'viewport',
@@ -138,9 +140,20 @@ const ROTA_ALTI = "poi-sapak";
     return { yenile };
   }
 
+  // Sürüş kipi (MİMAR Z1): yol okunsun diye yer adı yok, yalnız sürücünün işine yarayan simgeler, yol adları 14 px, rota çevresi 24 px boş. Kapanınca kur()'daki değerler geri gelir.
+  let KAT = [], ETIKET, yolYazi = new Map(), surusAcik = false;
+  const SURUS_SIMGE = ['in', ['get', 's'], ['literal', ['k-akaryakit', 'k-otopark', 'k-hastane']]], ROTA_PAY = 3, SURUS_ROTA_PAY = 24;
+  function surusKipi(m, acik) {
+    surusAcik = acik; if (m.getLayer('engel-kenar')) m.setLayoutProperty('engel-kenar', 'visibility', acik ? 'none' : 'visible'); // sürüşte yer adı yok: ekran kenarı engeli her karede boşuna yeniden kurulmasın
+    for (const [id, , filtre, etiketZ] of KAT) if (m.getLayer(id)) { m.setFilter(id, acik ? ['all', filtre, SURUS_SIMGE] : filtre); m.setLayoutProperty(id, 'text-field', acik ? '' : ETIKET(etiketZ)); }
+    for (const l of m.getStyle()?.layers ?? []) if (/^label_/.test(l.id)) m.setLayoutProperty(l.id, 'visibility', acik ? 'none' : 'visible');
+    for (const [id, boy] of yolYazi) m.setLayoutProperty(id, 'text-size', acik ? 14 : boy);
+    if (m.getLayer('engel-rota')) m.setLayoutProperty('engel-rota', 'icon-padding', acik ? SURUS_ROTA_PAY : ROTA_PAY);
+  }
+
   // Görünmez engeller (MİMAR düzeltme 2). Hepsi POI katmanlarının ÜSTÜNDE (YER_ADI'nın hemen altı) → POI'den önce yerleşir.
   // rotaPadPx: yalnız rota çizgisinin kendisi (STARK 2026-12-14: yol kenarındaki durak görünsün, rota üstü boş kalsın). puckYaricapPx: DOM puck 30 px → 15; kutu yarıçapı = 15 + 8.
-  function engelKur(m, { rotaKaynak = 'rota', rotaPadPx = 3, puckYaricapPx = 15, kenar = true } = {}) {
+  function engelKur(m, { rotaKaynak = 'rota', rotaPadPx = ROTA_PAY, puckYaricapPx = 15, kenar = true } = {}) {
     const ortak = { 'icon-image': 'engel-bos', 'icon-allow-overlap': true, 'icon-ignore-placement': false,
       'icon-rotation-alignment': 'viewport', 'icon-pitch-alignment': 'viewport' };
     const bos = { type: 'FeatureCollection', features: [] };
@@ -150,7 +163,7 @@ const ROTA_ALTI = "poi-sapak";
     if (kenar) { // ekran kenarı: kenardan taşan etiket kırpılmak yerine öbür çapaya geçer ya da çizilmez (MİMAR düzeltme 3, "kırpılan 0")
       m.addSource('engel-kenar', { type: 'geojson', data: bos });
       m.addLayer({ id: 'engel-kenar', type: 'symbol', source: 'engel-kenar', layout: { ...ortak, 'symbol-placement': 'line', 'symbol-spacing': 6, 'icon-padding': 3 } }, YER_ADI);
-      const cerceve = () => { const c = m.getCanvas(), w = c.clientWidth - 1, h = c.clientHeight - 1, i = 1;
+      const cerceve = () => { if (surusAcik) return; const c = m.getCanvas(), w = c.clientWidth - 1, h = c.clientHeight - 1, i = 1;
         const k = [[i, i], [w, i], [w, h], [i, h], [i, i]].map((p) => m.unproject(p).toArray());
         m.getSource('engel-kenar')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: k } }); };
       let raf = 0; const kisik = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; cerceve(); }); }; // sürüşte 'move' + rAF kısma (kare başına en çok 1)
@@ -158,4 +171,4 @@ const ROTA_ALTI = "poi-sapak";
     }
     return { puck: (ll) => m.getSource('engel-puck')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: ll } }) };
   }
-export { kur, engelKur, tekil, sprite, glifOku, ROTA_ALTI };
+export { kur, engelKur, surusKipi, tekil, sprite, glifOku, ROTA_ALTI };

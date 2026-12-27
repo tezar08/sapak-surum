@@ -1,0 +1,52 @@
+/* Sürüş ekranı. Yolu yol gösterir; arayüz üç şey söyler: ne kadar kaldı, nereye, ne kadar hızlısın. Levhanın rengi gidilen yolun sınıfıdır.
+ * Yazı boyları: mesafe 54 · hız ve varış 34 · yön adı 22 · kalan 16. Overpass'ın üst boşluğu alttan büyüktür: tek satırlar 3-6 px aşağı itilir. */
+:root{
+  --sr-sol:env(safe-area-inset-left,0px);--sr-sag:env(safe-area-inset-right,0px);--sr-alt:max(8px,calc(var(--sab) - 8px));
+  --ok:64px;--mes:54px;--ad:22px;--ad-s:25px;--levha-h:108px;--hiz-h:46px;--cubuk-h:76px;
+}
+/* yön levhası */
+#levha{position:absolute;z-index:3;top:calc(var(--ust) + 4px);left:calc(var(--sr-sol) + 8px);right:calc(var(--sr-sag) + 8px);display:grid;gap:5px;pointer-events:none}#levha[hidden],.lv[hidden],.serit[hidden]{display:none}
+#levha .lv{margin:0;box-shadow:0 0 0 1px var(--sac),inset 0 1px 0 var(--sac-ust),0 4px 9px var(--sac-golge)}
+#levha[data-yol=devlet] .lv{--z:var(--l-mavi);--s:var(--l-mavi-soluk)}
+#levha[data-yol=sehir] .lv{--dip:4%;--z:var(--beyaz-l);--c:var(--beyaz-cizgi);--y:var(--beyaz-yazi);--y2:var(--beyaz-yazi-2)}
+#manevra:not([hidden]){min-height:var(--levha-h);padding:10px 18px 8px 14px;display:grid;grid-template-columns:var(--ok) minmax(0,1fr);align-content:center;align-items:center;column-gap:14px}
+.lv-ok{width:var(--ok);height:var(--ok);grid-row:1/3}
+.lv-mesafe{margin:0;padding-top:.12em;display:flex;align-items:baseline;gap:5px;font-size:var(--mes);line-height:.92;font-weight:700;letter-spacing:-.03em;white-space:nowrap}
+.lv-mesafe b{font-weight:inherit}.lv-mesafe small{font-size:.48em;font-weight:600;letter-spacing:0}
+.lv-ad{margin:0;min-width:0;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.lv-yer{flex:0 1 auto;min-width:0;padding-top:3px;font-size:var(--ad);line-height:var(--ad-s);text-wrap:balance}.lv-ad.sik .lv-yer{font-size:18px;line-height:21px}
+.lv-cikis[hidden]{display:none}
+.lv-alt{display:flex;align-items:flex-start;gap:6px}
+.lv-sonra:not([hidden]){height:44px;padding:4px 16px 0;display:flex;align-items:center;gap:9px;font-size:19px;font-weight:700}.lv-sonra::after{inset:3px;border-width:1.5px}.lv-sonra svg{width:26px;height:26px;margin-top:-4px}
+#levha[data-hal=uzak]{right:auto;max-width:calc(100vw - 16px)}
+#levha[data-hal=uzak] #manevra{--ok:40px;--mes:42px;min-height:72px;grid-template-columns:var(--ok) auto minmax(0,1fr);padding:6px 22px 4px 16px;column-gap:12px}
+#levha[data-hal=uzak] .lv-ok{grid-row:1}
+#levha:not([hidden])~#durum{top:calc(var(--ust) + 124px)}
+/* alt çubuk: hız ve sınır, varış, bitir */
+#surusCubuk:not([hidden]){position:absolute;z-index:2;left:0;right:0;bottom:0;min-height:calc(var(--cubuk-h) + var(--sr-alt));padding:0 calc(var(--sr-sag) + 8px) var(--sr-alt) calc(var(--sr-sol) + 14px);display:flex;align-items:center;gap:14px;background:var(--beton);border-top:1px solid var(--cizgi);color:var(--metin)}
+#hiz:not([hidden]){display:flex;align-items:center;gap:8px;flex:none;padding-right:14px;border-right:1px solid var(--cizgi);min-height:48px}
+#hiz [hidden]{display:none}
+#hizSinir{order:2;width:var(--hiz-h);height:var(--hiz-h);border-radius:50%;display:grid;place-items:center;border:5px solid var(--sinir);background:var(--sinir-ic);color:var(--sinir-yazi);padding-top:3px;font-size:19px;line-height:1;font-weight:700;letter-spacing:-.03em}
+#hizDeger{min-width:44px;padding:6px 4px 0;text-align:center;font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;border-radius:5px}
+#hizBirim{padding-top:12px;margin-left:-6px;font-size:14px;font-weight:600;color:var(--metin-2)}
+#hiz.asim #hizDeger{background:var(--sinir);color:#fff}
+.varis-an{flex:1;min-width:0;display:grid}
+#kVaris{font-size:28px;line-height:30px;padding-top:4px;font-weight:700;letter-spacing:-.01em}
+.kalan{display:flex;flex-wrap:wrap;column-gap:8px;font-size:18px;line-height:21px;font-weight:600;color:var(--metin)}.kalan span{white-space:nowrap}
+.surus-bitir{height:52px;min-width:72px;padding:4px 14px 0;border-radius:var(--kose);flex-shrink:0;text-align:center;font-size:18px;font-weight:700;border:1px solid var(--cizgi);background:var(--alan);color:var(--metin)}.surus-bitir:active{transform:scale(.97)}
+/* genel bakış + ses: haritaya dokununca çıkar, 4 sn sonra gider */
+#yigin:not([hidden]){position:absolute;z-index:3;right:calc(var(--sr-sag) + 12px);bottom:calc(var(--ust-bar,84px) + 68px);display:grid;gap:8px;opacity:0;visibility:hidden;transform:translateX(8px);transition:opacity 120ms,transform 120ms,visibility 0s 120ms}
+#yigin.acik{opacity:1;visibility:visible;transform:none;transition:opacity 160ms,transform 160ms,visibility 0s}#yigin .daire{position:static;width:56px;height:56px}
+/* araç işareti (yol düzleminde) */
+.im-far{display:none}[data-tema=koyu] .im-far{display:block}.im-cizgi{fill:var(--murekkep);stroke:var(--murekkep);stroke-width:5}.im-arka{fill:color-mix(in srgb,var(--beyaz) 66%,var(--murekkep))}
+.im-cam{fill:var(--murekkep)}.im-stop{fill:var(--p-sinir)}.puck .golge{stop-color:var(--murekkep)}.puck .isikli{stop-color:var(--beyaz)}.puck .golgeli{stop-color:color-mix(in srgb,var(--beyaz) 86%,var(--murekkep))}
+/* dar, kısa ve yatay ekran */
+@media (max-width:374px){:root{--ok:54px;--mes:46px;--ad:20px;--ad-s:23px;--levha-h:98px}#manevra:not([hidden]){padding:8px 14px 6px 12px;column-gap:11px}#levha[data-hal=uzak] #manevra{--ok:34px;--mes:36px;min-height:64px}}
+@media (max-width:340px){#surusCubuk:not([hidden]){gap:9px;padding-left:calc(var(--sr-sol) + 10px)}#hiz:not([hidden]){gap:5px;padding-right:9px}#hizDeger{font-size:28px;min-width:38px}#hizSinir{--hiz-h:42px;font-size:17px}#kVaris{font-size:24px}.kalan{font-size:15px;column-gap:6px}.surus-bitir{min-width:60px;padding-inline:10px;font-size:17px}}
+@media (max-height:600px) and (orientation:portrait){:root{--levha-h:90px;--cubuk-h:66px}.lv-sonra:not([hidden]){height:38px}}
+@media (max-height:500px) and (orientation:landscape){#levha{right:auto;width:44vw}#levha[data-hal=uzak]{width:auto}#surusCubuk:not([hidden]){right:auto;left:calc(var(--sr-sol) + 8px);bottom:var(--sr-alt);width:44vw;min-height:68px;padding:0 8px 0 14px;border:1px solid var(--cizgi);border-radius:var(--kose)}#yigin:not([hidden]){bottom:var(--sr-alt)}}
+@media (prefers-reduced-motion:reduce){#yigin,#yigin.acik{transform:none}}
+/* Ayarlar › Büyük yazı: sayfalar ve alt sayfa %15 büyür (alt sayfanın yüksekliği JS'te dış kutudan ölçülür, o büyümez); sürüşte levha ve hız büyür */
+[data-yazi=buyuk] :is(.kaydir,#sayfa .kucuk>*,#sayfa .genis>*,#varis>.va){zoom:1.15}
+[data-yazi=buyuk]{--ad:25px;--ad-s:28px;--levha-h:118px;--hiz-h:50px}[data-yazi=buyuk] #hizDeger{font-size:36px}[data-yazi=buyuk] #hizSinir{font-size:21px}[data-yazi=buyuk] .kalan{font-size:18px;line-height:21px}
+@media (max-width:359px){[data-yazi=buyuk] #anaBol .kucuk>*{zoom:1}[data-yazi=buyuk] #hizDeger{font-size:30px}[data-yazi=buyuk] .kalan{font-size:16px}}

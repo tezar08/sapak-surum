@@ -1,154 +1,192 @@
 [
-  {
-    "surum": "1.0.15",
-    "tarih": "2026-12-24",
-    "baslik": "Yeni sesler",
-    "maddeler": [
-      {
-        "metin": "İki yeni akıcı ses: kadın ve erkek",
-        "simge": "ses",
-        "ton": "yeni"
-      },
-      {
-        "metin": "Sesini Ayarlar'dan dinleyip seç",
-        "simge": "ses",
-        "ton": "yeni"
-      },
-      {
-        "metin": "Yol tarifleri daha kısa ve net",
-        "simge": "rota",
-        "ton": "duzeltme"
-      },
-      {
-        "metin": "Ses internet olmadan da çalışır",
-        "simge": "telefon",
-        "ton": "yeni"
-      },
-      {
-        "metin": "Raylar artık yol gibi görünmüyor",
-        "simge": "rota",
-        "ton": "duzeltme"
-      }
-    ]
-  },
-  {
-    "surum": "1.0.14",
-    "tarih": "2026-12-24",
-    "baslik": "Daha güvenilir yol tarifi",
-    "maddeler": [
-      {
-        "metin": "Harita artık bulunduğun yerde açılıyor",
-        "simge": "git",
-        "ton": "yeni"
-      },
-      {
-        "metin": "Yol değişse de sesli tarif susmuyor",
-        "simge": "ses",
-        "ton": "duzeltme"
-      },
-      {
-        "metin": "Yarım kalan yolculuğa devam edebilirsin",
-        "simge": "rota",
-        "ton": "yeni"
-      },
-      {
-        "metin": "Yoldaki kötü havayı önceden gör",
-        "simge": "hava",
-        "ton": "uyari"
-      },
-      {
-        "metin": "Ne zaman çıkman gerektiğini öğren",
-        "simge": "son",
-        "ton": "yeni"
-      }
-    ]
-  },
-  {
-    "surum": "1.0.13",
-    "tarih": "2026-12-14",
-    "baslik": "Park yeri ve trafik",
-    "maddeler": [
-      {
-        "metin": "Park yerini unutma",
-        "simge": "park",
-        "ton": "yeni"
-      },
-      {
-        "metin": "Trafiği haritada gör",
-        "simge": "harita",
-        "ton": "yeni"
-      },
-      {
-        "metin": "Telefonu açınca yol tarifi sürer",
-        "simge": "telefon",
-        "ton": "duzeltme"
-      }
-    ]
-  },
-  {
-    "surum": "1.0.12",
-    "tarih": "2026-12-14",
-    "baslik": "Daha okunur harita",
-    "maddeler": [
-      {
-        "metin": "Gece yazıları daha net",
-        "simge": "harita",
-        "ton": "duzeltme"
-      },
-      {
-        "metin": "Yaklaştıkça daha çok yer gör",
-        "simge": "yerler",
-        "ton": "duzeltme"
-      },
-      {
-        "metin": "Doğal ses internetsiz de konuşur",
-        "simge": "ses",
-        "ton": "yeni"
-      }
-    ]
-  },
-  {
-    "surum": "1.0.8",
-    "tarih": "2026-12-14",
-    "baslik": "Yer bulmak kolaylaştı",
-    "maddeler": [
-      {
-        "metin": "Ev ve İş tek dokunuşta",
-        "simge": "ev",
-        "ton": "yeni"
-      },
-      {
-        "metin": "En yakın akaryakıtı, kafeyi bul",
-        "simge": "yerler",
-        "ton": "yeni"
-      },
-      {
-        "metin": "Rotaların süresini karşılaştır",
-        "simge": "rota",
-        "ton": "yeni"
-      }
-    ]
-  },
-  {
-    "surum": "1.0.3",
-    "tarih": "2026-12-14",
-    "baslik": "Sapak yola çıktı",
-    "maddeler": [
-      {
-        "metin": "Sesli yol tarifiyle sür",
-        "simge": "ses",
-        "ton": "yeni"
-      },
-      {
-        "metin": "Hız sınırını yolda gör",
-        "simge": "uyari",
-        "ton": "uyari"
-      },
-      {
-        "metin": "Yürüyüş ve bisiklet rotası seç",
-        "simge": "git",
-        "ton": "yeni"
-      }
-    ]
-  }
+ {
+  "surum": "1.1.0",
+  "tarih": "2026-12-27",
+  "baslik": "Baştan yeni tasarım",
+  "maddeler": [
+   {
+    "metin": "Gerçek yolu görürsün",
+    "satir": "Şerit ve sapaklar yolda olduğu gibi",
+    "simge": "rota",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Dönüşler levhada",
+    "satir": "Karayolu levhası gibi, tek bakışta okunur",
+    "simge": "git",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Yolunu tanır",
+    "satir": "Her zamanki gidişini kendiliğinden önerir",
+    "simge": "son",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Park yerin kayıtlı",
+    "satir": "Arabanın yerini ve katını saklar",
+    "simge": "park",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Yerlerini yedekle",
+    "satir": "Ayarlar'dan al, yeni telefonda geri yükle",
+    "simge": "telefon",
+    "ton": "yeni"
+   }
+  ],
+  "simge": "rota"
+ },
+ {
+  "surum": "1.0.15",
+  "tarih": "2026-12-24",
+  "baslik": "Yeni sesler",
+  "maddeler": [
+   {
+    "metin": "İki yeni akıcı ses: kadın ve erkek",
+    "simge": "ses",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Sesini Ayarlar'dan dinleyip seç",
+    "simge": "ses",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Yol tarifleri daha kısa ve net",
+    "simge": "rota",
+    "ton": "duzeltme"
+   },
+   {
+    "metin": "Ses internet olmadan da çalışır",
+    "simge": "telefon",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Raylar artık yol gibi görünmüyor",
+    "simge": "rota",
+    "ton": "duzeltme"
+   }
+  ]
+ },
+ {
+  "surum": "1.0.14",
+  "tarih": "2026-12-24",
+  "baslik": "Daha güvenilir yol tarifi",
+  "maddeler": [
+   {
+    "metin": "Harita artık bulunduğun yerde açılıyor",
+    "simge": "git",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Yol değişse de sesli tarif susmuyor",
+    "simge": "ses",
+    "ton": "duzeltme"
+   },
+   {
+    "metin": "Yarım kalan yolculuğa devam edebilirsin",
+    "simge": "rota",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Yoldaki kötü havayı önceden gör",
+    "simge": "hava",
+    "ton": "uyari"
+   },
+   {
+    "metin": "Ne zaman çıkman gerektiğini öğren",
+    "simge": "son",
+    "ton": "yeni"
+   }
+  ]
+ },
+ {
+  "surum": "1.0.13",
+  "tarih": "2026-12-14",
+  "baslik": "Park yeri ve trafik",
+  "maddeler": [
+   {
+    "metin": "Park yerini unutma",
+    "simge": "park",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Trafiği haritada gör",
+    "simge": "harita",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Telefonu açınca yol tarifi sürer",
+    "simge": "telefon",
+    "ton": "duzeltme"
+   }
+  ]
+ },
+ {
+  "surum": "1.0.12",
+  "tarih": "2026-12-14",
+  "baslik": "Daha okunur harita",
+  "maddeler": [
+   {
+    "metin": "Gece yazıları daha net",
+    "simge": "harita",
+    "ton": "duzeltme"
+   },
+   {
+    "metin": "Yaklaştıkça daha çok yer gör",
+    "simge": "yerler",
+    "ton": "duzeltme"
+   },
+   {
+    "metin": "Doğal ses internetsiz de konuşur",
+    "simge": "ses",
+    "ton": "yeni"
+   }
+  ]
+ },
+ {
+  "surum": "1.0.8",
+  "tarih": "2026-12-14",
+  "baslik": "Yer bulmak kolaylaştı",
+  "maddeler": [
+   {
+    "metin": "Ev ve İş tek dokunuşta",
+    "simge": "ev",
+    "ton": "yeni"
+   },
+   {
+    "metin": "En yakın akaryakıtı, kafeyi bul",
+    "simge": "yerler",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Rotaların süresini karşılaştır",
+    "simge": "rota",
+    "ton": "yeni"
+   }
+  ]
+ },
+ {
+  "surum": "1.0.3",
+  "tarih": "2026-12-14",
+  "baslik": "Sapak yola çıktı",
+  "maddeler": [
+   {
+    "metin": "Sesli yol tarifiyle sür",
+    "simge": "ses",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Hız sınırını yolda gör",
+    "simge": "uyari",
+    "ton": "uyari"
+   },
+   {
+    "metin": "Yürüyüş ve bisiklet rotası seç",
+    "simge": "git",
+    "ton": "yeni"
+   }
+  ]
+ }
 ]
