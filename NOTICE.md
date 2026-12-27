@@ -9,6 +9,8 @@ Sapak APK'sı ve bu sayfa şu veri ve hizmetleri kullanır:
 - **Harita karoları:** © OpenFreeMap, © OpenMapTiles, © OpenStreetMap katkıcıları.
 - **Arama, rota ve trafik:** © TomTom (çevrimiçi hizmet; veri APK'da saklanmaz).
 - **Hava:** Open-Meteo (CC BY 4.0).
+- **Otopark doluluğu:** İSPARK, İBB Açık Veri Portalı (data.ibb.gov.tr); çevrimiçi hizmet.
+- **Sabit hız kameraları:** `kamera.json`, © OpenStreetMap katkıcıları (ODbL 1.0).
 
 Bu sürüm yükseklik/eğim verisi içermez.
 

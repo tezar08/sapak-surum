@@ -36,7 +36,6 @@ export class Ses {
   ozet(sureS, gecikmeS, tMs) { return this.uygula(this.motor()?.ozet(sureS, gecikmeS, tMs) ?? "AT"); }
   yenidenRota(tMs) { return this.uygula(this.motor()?.yenidenRota(tMs) ?? "AT"); }
   ayrintiDegistir(a) { this.ayrinti = a; this.motor()?.ayrintiDegistir(a); }
-  gpsKayip(tMs) { return this.uygula(this.motor()?.gpsKayip(tMs) ?? "AT"); }
 
   /** Core kuyruk kararı: KES → cancel + konuş; SOYLE → konuş; SIRAYA → core bekletir; AT → yok. Dönüş: kabul edilen metin ya da null. */
   uygula(karar) {

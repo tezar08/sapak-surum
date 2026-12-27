@@ -203,6 +203,7 @@ export function halideOk(hali, faz = 0) {
 /** Yol yüzeyi. hali: haliKur çıktısı. pencere: { yer: [lat, lon], r } verilirse yalnız o çevre çizilir. faz: halı oklarının başlangıcı (m). Dönüş: { alan (dolgu, t + z), dikme (kısa 3B parça, h) } GeoJSON. */
 export function yuzey(A, hali = [], pencere = null, faz = 0) {
   const { ag, dug, catal, Y } = A, F = { alan: [], dikme: [] }, cz = (l) => l.map(Y.geri), rs = new Set(hali.map((x) => x.y).filter(Boolean)), M = pencere && Y.ileri(pencere.yer), icte = (p) => !M || boy(fark(M, p)) < pencere.r;
+  const ters = new Map(); for (const x of hali) if (x.y && !ters.has(x.y)) ters.set(x.y, x.t < 0); // rota yolu çizildiği yönün tersine mi gidiyor
   const koyu = koyuluk(A, hali), alan = (t, kat, cok, z, k = 0) => { if (cok.length) F.alan.push({ type: "Feature", properties: { t, z: z ?? (kat + 3) * 10 + GECIS[t] + (k ? 0.5 : 0), k }, geometry: { type: "MultiPolygon", coordinates: cok.map((h) => h.map(cz)) } }); };
   const kavsak = (y, bas) => { const n = y.n[bas ? 0 : y.n.length - 1][2], l = dug.get(n) ?? []; if (l.length < 3 && !(l.length === 2 && l.some((k) => !k.bas && !k.son))) return 0; if (catal.some((c) => c.id === n)) return 0; return Math.max(...l.filter((k) => k.y !== y).map((k) => k.y.g / 2), 0) + 3; };
   for (const y of ag) {
@@ -217,8 +218,9 @@ export function yuzey(A, hali = [], pencere = null, faz = 0) {
     // Şerit çizgileri: yalnız şerit sayısı kayıtlı yolda; kavşak içinde ve yol henüz genişlemediyse yok.
     const ns = sayi(y.serit), k0 = Math.max(y.s[i0], kavsak(y, true)), k1 = Math.min(y.s[i1], y.L - kavsak(y, false)); if (ns < 2 || y.donel) continue;
     const ileri = y.tek ? ns : sayi(y.ileri) || ns - (sayi(y.geri) || Math.floor(ns / 2)), [dolu, bos] = /^(motorway|trunk)$/.test(y.sinif) ? [6, 9] : [3, 3], cizgi = []; // KGM: otoyol 6 dolu + 9 boş, şehir içi 3 + 3
-    const yer = (s) => { let i = Math.min(y.e.length - 2, Math.floor((s / y.L) * (y.e.length - 1))); while (i > 0 && y.s[i] > s) i--; while (i < y.e.length - 2 && y.s[i + 1] <= s) i++; return i; }, genis = (s) => (2 * y.h[yer(s)]) / ns >= 2.7;
-    for (let j = 1; j < ns; j++) { const orta = !y.tek && j === ns - ileri, u = (i) => -y.h[i] + (2 * y.h[i] * j) / ns; // sağdan akan trafik: geliş solda
+    const yer = (s) => { let i = Math.min(y.e.length - 2, Math.floor((s / y.L) * (y.e.length - 1))); while (i > 0 && y.s[i] > s) i--; while (i < y.e.length - 2 && y.s[i + 1] <= s) i++; return i; }, genis = (s) => (2 * y.h[yer(s)]) / ns >= 2.7, ayrac = ns - ileri;
+    for (let j = 1; j < ns; j++) { const orta = !y.tek && j === ayrac; if (!orta && (rs.has(y) ? !y.tek && (ters.get(y) ? j > ayrac : j < ayrac) : !y.tek || !K.some((r) => r.k))) continue; // şerit çizgisi yalnız rotanın kendi yönünde ve ondan ayrılan kolda: karşı yönde ve yan yolda çizilmez: sürücüye bilgi vermez, kalabalık yapar
+      const u = (i) => -y.h[i] + (2 * y.h[i] * j) / ns; // sağdan akan trafik: geliş solda
       const nokta = (s) => { const i = yer(s); return ara(ofset(y, i, u(i)), ofset(y, i + 1, u(i + 1)), (s - y.s[i]) / ((y.s[i + 1] - y.s[i]) || 1)); };
       if (orta) { const p = []; for (let s = k0; s <= k1; s += ADIM) if (genis(s)) p.push(nokta(s)); if (p.length > 1) cizgi.push([kalin(seyrelt(p), CIZGI)]); } else for (let s = Math.ceil(k0 / (dolu + bos)) * (dolu + bos); s + dolu < k1; s += dolu + bos) if (genis(s)) cizgi.push([kalin([nokta(s), nokta(s + dolu)], CIZGI)]); }
     alan("serit", y.kat, cizgi, undefined, K.some((r) => r.k) ? 1 : 0);

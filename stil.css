@@ -193,7 +193,7 @@ body:has(#sayfa-ara:not([hidden])) #harita .maplibregl-marker:not(.pin){visibili
 #varis{left:0;right:0;bottom:0;padding:8px 8px max(10px,calc(var(--sab) - 4px));border-width:1px 0 0;background:var(--beton);z-index:5}
 .va{display:grid;gap:12px}
 .va-levha{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:12px;min-height:92px;padding:15px 20px 11px}
-.va h2{margin:0;font-size:28px;line-height:31px;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.va h2{margin:0;padding-top:4px;font-size:28px;line-height:31px;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .va p{grid-row:2;margin:2px 0 0;font-size:16px;line-height:20px;font-weight:600;color:var(--y2);white-space:nowrap}
 .va-saat{grid-row:1/3;grid-column:2;text-align:right;font-size:16px;line-height:20px;font-weight:600;color:var(--y2)}.va-saat b{display:block;font-size:26px;line-height:30px;color:var(--y)}
 .va h3{margin:4px 8px 8px;font-size:20px;line-height:24px;font-weight:700}
@@ -331,7 +331,7 @@ svg.gl{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke
 .zaman button[aria-pressed=true]{border:2px solid var(--p-vurgu)}
 
 /* ===== Sayfalar: kart yok; satırlar kenardan kenara, ayrım ince çizgi ve boşluk ===== */
-main.ekran{background:var(--beton)!important}
+main.ekran:not(.harita){background:var(--beton)!important}
 .kaydir{padding-inline:0}.kaydir .ust{padding:0 16px 0 6px;gap:2px;margin-bottom:8px}.ust h1{padding-top:5px;font-size:28px}.ust .sd{background:none;border:0;box-shadow:none;width:48px;height:48px}
 .alt-bas{margin:0 16px 8px;font-size:16px;line-height:21px}
 .kart{background:none;border:0;border-radius:0;padding:0;gap:0;border-top:1px solid var(--cizgi);border-bottom:1px solid var(--cizgi)}
@@ -370,3 +370,23 @@ body:has(#hizliOneri:not([hidden])) #odakla{bottom:calc(var(--ust-bar,84px) + 10
 section+.kart{border-top:0}
 @media (max-width:374px) and (orientation:portrait){#odakla{width:56px;padding:0;gap:0;justify-content:center;font-size:0}#odakla svg{width:26px;height:26px}}
 @media (max-width:359px){#yenilik .yeni-bas h2,.yeni-bas h3{font-size:21px;line-height:26px}}
+/* ara durak, hedefe yakın otopark, sabit kamera */
+#araD{display:flex;align-items:center;width:100%;min-height:44px;margin:-1px 0 -2px;padding:3px 0 0 56px;font-size:17px;font-weight:600;color:var(--metin-2)}#araD[hidden]{display:none}#araD:not(.dolu) span{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+#araD.dolu{color:var(--metin)}#araD small{flex:none;white-space:pre;font-size:15px;font-weight:600;color:var(--metin-2)}#araD span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#araD.dolu::after{content:"";flex:none;width:14px;height:14px;margin:-3px 17px 0 auto;background:currentColor;clip-path:polygon(0 12%,12% 0,50% 38%,88% 0,100% 12%,62% 50%,100% 88%,88% 100%,50% 62%,12% 100%,0 88%,38% 50%)}
+#yerPark:not([hidden]){display:flex;width:100%;margin:8px 0 2px;padding:6px 0;text-align:left;border-top:1px solid var(--cizgi)}
+#varisBitir.sade{margin-top:8px;background:none;color:var(--metin-2);box-shadow:none}
+.lv-kamera svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:miter;margin-top:-5px!important}
+
+/* yerlerim: Ev, İş, favoriler. Kare karo = senin yerin */
+.kat.yerim{border-radius:10px}#cipler:not([hidden]){display:grid;grid-template-columns:1fr 1fr 60px;gap:8px}.evis.arti{align-items:center;padding:0;color:var(--metin)}.evis.arti .ic{width:26px;height:26px}
+#cipler.serit-y{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding:16px;margin:0 -16px;padding:2px 16px 6px}#cipler.serit-y::-webkit-scrollbar{display:none}
+#cipler.serit-y .evis{flex:none;height:56px;max-width:190px;min-width:76px;flex-direction:row;align-items:center;justify-content:center;gap:9px;padding:3px 16px 0;scroll-snap-align:start}#cipler.serit-y .evis b{font-size:20px;line-height:26px}#cipler.serit-y .evis>span.tek{display:none}
+#cipler.serit-y [data-fav]{padding-left:12px}#cipler.serit-y .yerim{--kat-boy:30px;--kat-glif:18px;--kat-halka-k:1px;margin-top:-3px;border-radius:8px}#cipler.serit-y .arti{min-width:60px;padding:0;position:sticky;right:0;z-index:1;overflow:visible}#cipler.serit-y .arti::before{content:"";position:absolute;inset:-4px -18px -4px -22px;z-index:-1;border:0;box-shadow:none;background:linear-gradient(90deg,transparent,var(--beton) 20px)}
+#yerDuz{position:absolute;inset:0;z-index:7;display:grid;place-items:start center;padding:calc(env(safe-area-inset-top) + min(9vh,72px)) 24px 16px;background:var(--perde-r)}#yerDuz[hidden]{display:none}#yerDuz p{max-width:100%}/* klavye açılıp kapanınca pencere yerinden oynamaz: dokunuş kaçmasın */
+#yerDuzAd{width:100%;height:54px;margin-top:8px;padding:3px 16px 0;border:1.5px solid var(--cizgi);border-radius:var(--kose);background:var(--alan);color:var(--metin);font:inherit;font-size:20px;font-weight:600;text-align:center}#yerDuzAd:focus{outline:0;border-color:var(--metin)}
+.simgeler{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;margin-top:6px}.simgeler button{display:grid;place-items:center;height:54px;border-radius:14px;border:2px solid transparent}.simgeler [aria-checked=true]{border-color:var(--metin);background:var(--alan)}
+.iki-d{display:flex;justify-content:center;width:100%}.iki-d .metin-d{flex:1;padding-inline:6px;text-align:center}.evis .kat{color:var(--kg)}
+/* araç seçimi */
+.arac-izgara{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 16px 0}.arac-izgara button{display:grid;justify-items:center;gap:2px;padding:6px 8px 5px;border:2px solid var(--cizgi);border-radius:var(--kose);background:var(--alan);color:var(--metin);font-size:17px;font-weight:600}.arac-izgara canvas{width:min(100%,176px);height:auto;aspect-ratio:15/8;object-fit:cover}
+.arac-izgara [aria-checked=true]{border-color:var(--metin)}.renkler{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 24px}.renkler button{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:2px solid transparent}.renkler i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(128 128 128/.55)}.renkler [aria-checked=true]{border-color:var(--metin)}
+.satir .kat.yerim{--kat-boy:30px;--kat-glif:18px;margin:0 -1px;border-radius:8px}

@@ -1,13 +1,14 @@
 // Yedek: kullanıcının kendi kayıtları (yerler, ayarlar, geçmiş, istatistik) tek JSON dosyasında. Dosya telefonda kalır, hiçbir yere gönderilmez.
 // Yüklerken yalnız bilinen anahtarlar ve doğru biçimli kayıtlar alınır; bozuk dosya eldeki veriye dokunmaz. DOM yok, birim testli.
 import { gecmisTemiz } from "./akilli.js";
-import { VARSAYILAN } from "./depo.js";
+import { ARACLAR, RENKLER } from "./arac.js";
+import { VARSAYILAN, YER_SIMGE } from "./depo.js";
 const nesne = (x) => !!x && typeof x === "object" && !Array.isArray(x), sayi = Number.isFinite;
 const yer = (y) => (nesne(y) && typeof y.ad === "string" && y.ad && sayi(y.lat) && sayi(y.lon) && Math.abs(y.lat) <= 90 && Math.abs(y.lon) <= 180
-  ? { ad: y.ad.slice(0, 120), lat: y.lat, lon: y.lon, ...(sayi(y.t) ? { t: y.t } : {}), ...(["yol", "otopark"].includes(y.tur) ? { tur: y.tur, kat: Math.max(-9, Math.min(9, Math.trunc(y.kat) || 0)) } : {}) } : null);
+  ? { ad: y.ad.slice(0, 120), lat: y.lat, lon: y.lon, ...(sayi(y.t) ? { t: y.t } : {}), ...(typeof y.adr === "string" ? { adr: y.adr.slice(0, 120) } : {}), ...(YER_SIMGE.includes(y.simge) ? { simge: y.simge } : {}), ...(["yol", "otopark"].includes(y.tur) ? { tur: y.tur, kat: Math.max(-9, Math.min(9, Math.trunc(y.kat) || 0)) } : {}) } : null);
 const yerler = (n) => (l) => (Array.isArray(l) ? l.map(yer).filter(Boolean).slice(0, n) : null);
 const km = (o) => nesne(o) && sayi(o.km) && sayi(o.surus);
-const SECENEK = { mod: ["car", "pedestrian", "bicycle"], alt: [1, 2, 3], ses: ["ac", "uyari", "kapali"], sesKisi: ["kadin", "erkek"], tema: ["sistem", "acik", "koyu"], takipS: [5, 10, 0], yon: ["surus", "kuzey"] };
+const SECENEK = { sinirPay: [0, 5, 10], arac: ARACLAR.map((x) => x[0]), aracRenk: RENKLER.map((x) => x[0]), mod: ["car", "pedestrian", "bicycle"], alt: [1, 2, 3], ses: ["ac", "uyari", "kapali"], sesKisi: ["kadin", "erkek"], tema: ["sistem", "acik", "koyu"], takipS: [5, 10, 0], yon: ["surus", "kuzey"] };
 const ayarUygun = (k, v) => k in VARSAYILAN && (SECENEK[k] ? SECENEK[k].includes(v) : k === "duzey" ? v >= 0 && v <= 100 : VARSAYILAN[k] == null ? v == null || (sayi(v) && v > 0 && v < 1000) : typeof v === typeof VARSAYILAN[k]);
 const SUZ = {
   ev: yer, is: yer, park: yer, son: yerler(10), kayit: yerler(20), gecmis: (l) => (Array.isArray(l) ? gecmisTemiz(l).slice(-200) : null),

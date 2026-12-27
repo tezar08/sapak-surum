@@ -1,7 +1,7 @@
 // Yerel veri (hesapsız, tek kaynak = localStorage). KISITLAR 2026-12-13: yalnız kullanıcının seçtiği hedefin adı+koordinatı (Ev/İş/son 10), son konum ve yarım kalan sürüş saklanır;
 // arama yanıtı, liste ve adres alanları saklanmaz. Saf işlevler (DOM yok) birim testlenir.
 export const SON_SAYI = 10;
-export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", sesKisi: "kadin", duzey: 100, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, takipS: 10, yon: "surus", buyukYazi: false, ekranAcik: true, trafik: false, yakitL: null, yakitTL: null };
+export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", sesKisi: "kadin", duzey: 100, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, sinirPay: 0, kamera: true, arac: "sedan", aracRenk: "beyaz", takipS: 10, yon: "surus", buyukYazi: false, ekranAcik: true, trafik: false, yakitL: null, yakitTL: null };
 
 export function oku(ls, k, v) { try { const s = ls.getItem(k); return s == null ? v : JSON.parse(s); } catch { return v; } }
 export function yaz(ls, k, v) { try { ls.setItem(k, JSON.stringify(v)); } catch { /* depolama dolu/kapalı: ayar bu oturumda kalır */ } }
@@ -32,11 +32,16 @@ export const geriKoy = (liste, yerler, i) => { const k = new Set(liste.map(anah)
 export const KAYIT_SAYI = 20;
 /** Park ettiğim yer (tek kayıt, kullanıcının kendi konumu): ad+koordinat+zaman; geçersiz koordinat → null (eski kayıt korunur). */
 export const parkYer = (lat, lon, t) => (Number.isFinite(lat) && Number.isFinite(lon) ? { ad: "Park ettiğim yer", lat, lon, t } : null);
-/** Kayıtlı yer: varsa çıkar, yoksa başa ekle (kullanıcının kendi seçimi; yalnız ad+koordinat). */
-export function kayitDegistir(liste, y) {
-  const var_ = liste.some((x) => anah(x) === anah(y));
-  return var_ ? liste.filter((x) => anah(x) !== anah(y)) : [{ ad: String(y.ad).slice(0, 120), lat: Number(y.lat), lon: Number(y.lon), t: y.t }, ...liste].slice(0, KAYIT_SAYI);
+/** Favori yerin simgeleri (kategori.svg k-<ad>); ilk uyan ad önerilir. */
+export const YER_SIMGE = ["yildiz", "kalp", "konut", "okul", "spor", "hastane", "market", "kafe", "yemek", "park", "ibadet", "durak"];
+const ONERI = [["okul", /okul|lise|üniversite|kolej|kreş|kampüs|dershane/], ["spor", /spor|gym|fitness|stad|yüzme/], ["hastane", /hastane|klinik|tıp|sağlık|diş/], ["market", /market|migros|carrefour|\bbim\b|\ba101\b|\bşok\b|avm|mağaza|çarşı/], ["kafe", /kafe|cafe|kahve|coffee|starbucks/], ["yemek", /restoran|lokanta|kebap|döner|burger|pizza|pastane/], ["ibadet", /cami|mescit|kilise|sinagog/], ["park", /\bpark\b|parkı|koru|orman|bahçe|piknik/], ["durak", /istasyon|metro|iskele|otogar|havaliman|durağı|terminal/], ["konut", /apart|site(si)?\b|konut|evleri|rezidans/], ["kalp", /anne|baba|aile|dede|nine|kardeş|abla|teyze|hala|dayı|amca|sevgili|eşim/]];
+export const simgeOner = (ad) => ONERI.find(([, d]) => d.test(String(ad).toLocaleLowerCase("tr-TR")))?.[0] ?? null;
+/** Favori ekle ya da değiştir (i: düzenlenen sıra). Aynı nokta iki kez olmaz; yeni yer sona gelir. ad: kullanıcının verdiği ad, adr: yerin kendi adı. Liste doluysa değişmez. */
+export function favoriYaz(liste, f, i = liste.findIndex((x) => anah(x) === anah(f))) {
+  const k = { ad: (String(f.ad).trim() === liste[i]?.ad?.slice(0, 24).trim() ? liste[i].ad : String(f.ad).trim().slice(0, 24)) || "Yer", /* eski uzun ad, değiştirilmediyse kesilmez */ adr: String(f.adr ?? "").slice(0, 120), lat: Number(f.lat), lon: Number(f.lon), t: f.t, simge: YER_SIMGE.includes(f.simge) ? f.simge : "yildiz" };
+  return i >= 0 ? liste.map((x, j) => (j === i ? k : x)) : liste.length < KAYIT_SAYI ? [...liste, k] : liste;
 }
+export const oneAl = (liste, i) => [liste[i], ...liste.filter((_, j) => j !== i)];
 /** Bitirilen sürüşü toplama ekle (km toplam + ay anahtarı "YYYY-AA"). */
 export function istatistikEkle(ist, km, tarih) {
   const ay = `${tarih.getFullYear()}-${String(tarih.getMonth() + 1).padStart(2, "0")}`;

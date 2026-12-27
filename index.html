@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' https://sapak-arac.sapak-yol.workers.dev blob: https://tiles.openfreemap.org https://api.open-meteo.com; font-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' https://sapak-arac.sapak-yol.workers.dev https://api.ibb.gov.tr blob: https://tiles.openfreemap.org https://api.open-meteo.com; font-src 'self'">
 <title>Sapak</title>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -29,7 +29,7 @@
 <!-- SÜRÜŞ: yön levhası (levha.js) -->
 <section id="levha" aria-label="Sıradaki dönüş" hidden>
   <div id="manevra" class="lv levha" aria-live="polite" hidden><svg class="lv-ok" id="manevraOk" viewBox="0 0 48 48" aria-hidden="true"></svg><p class="lv-mesafe" id="manevraMesafe"></p><p class="lv-ad" id="manevraMetin"></p></div>
-  <div class="lv-alt"><p class="lv levha lv-sonra" id="sonra" hidden>Sonra<svg viewBox="0 0 48 48" aria-hidden="true"></svg></p><div class="serit" id="serit" hidden></div></div>
+  <div class="lv-alt"><p class="lv levha lv-sonra" id="sonra" hidden>Sonra<svg viewBox="0 0 48 48" aria-hidden="true"></svg></p><p class="lv levha sehir lv-sonra lv-kamera" id="kamera" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5h11.5v7H3zM14.5 9.5 21 6.5v9l-6.5-3M8 14.5V20M5 20h6"/></svg><span></span></p><div class="serit" id="serit" hidden></div></div>
 </section>
 <div id="durum" role="status" aria-live="polite" hidden></div>
 <div id="zayif" role="status" hidden>Konum zayıf</div>
@@ -54,6 +54,7 @@
     <div class="ikili" id="cipler">
       <button class="levha sehir evis" id="cipEv"><b>Ev</b><span class="tek" id="cipEvAlt"></span></button>
       <button class="levha sehir evis" id="cipIs"><b>İş</b><span class="tek" id="cipIsAlt"></span></button>
+      <button class="levha sehir evis ekle arti" id="yerEkle" aria-label="Yer ekle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
     <div class="giris">
       <div id="arama" role="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.3 15.3 6 6"/></svg><input id="ara" type="search" readonly placeholder="Nereye?" autocomplete="off" enterkeyhint="search" aria-label="Nereye?"></div>
@@ -67,6 +68,7 @@
 <div class="bol" id="rotaPaneli" aria-label="Rota seçimi" hidden>
   <div class="kucuk" id="rKutu">
     <div class="bas-sat"><button class="yuvarlak" id="modD" aria-label="Ulaşım modunu değiştir"></button><h2 id="hedefAd"></h2><button class="yuvarlak" id="geri" aria-label="Kapat"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <button id="araD" type="button" hidden></button>
     <div class="rliste" id="rListe" role="radiogroup" aria-label="Rota seçenekleri"></div>
     <div class="rdurum" id="rDurum" role="alert" hidden><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 14.9v2.5"/></svg><div><b id="rDurumB"></b><p id="rDurumA" hidden></p></div></div>
   <button id="rTekrar" class="basla" hidden>Tekrar dene</button>
@@ -88,6 +90,7 @@
 <div class="bol" id="yerKart" aria-label="Seçilen yer" hidden>
   <div class="kucuk">
     <div class="bas-sat"><div><h2 id="yerAd"></h2><p id="yerAlt"></p></div><b class="yer-km tab" id="yerKm"></b><button class="yuvarlak" id="yerKapat" aria-label="Kapat"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <button id="yerPark" class="satir" type="button" hidden><span class="p-levha">P</span><span class="metin"><span class="bas"></span><span class="alt"></span></span></button>
     <div class="eylem"><button class="basla" id="yerRota"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3.5 11l7.2 2.3L13 20.5z"/></svg>Rota</button><button class="yuvarlak" id="yerKaydet" aria-pressed="false" aria-label="Kaydet"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button></div>
   </div>
   <div class="genis">
@@ -105,6 +108,7 @@
   <div id="parkSec"><h3>Araba nerede?</h3>
     <div class="seg" role="radiogroup" aria-label="Araba nerede?"><button role="radio" data-park-yer="yol" aria-checked="true">Yol kenarı</button><button role="radio" data-park-yer="otopark" aria-checked="false">Otopark</button></div>
     <div class="katsec" id="katSec" hidden><span>Kat</span><button class="kd" id="katAz" type="button" aria-label="Bir kat aşağı"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button><output id="katNo">0</output><button class="kd" id="katCok" type="button" aria-label="Bir kat yukarı"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button></div></div>
+  <button id="varisDevam" class="basla" type="button" hidden>Yola devam et</button>
   <button id="varisBitir" class="basla" type="button">Bitir</button></div></section>
 
 <!-- SAYFALAR: Yerler / Profil / Ayarlar (sol üstteki geri haritaya döner) -->
@@ -112,6 +116,9 @@
 <main id="sayfa-yerler" class="ekran" hidden><div class="kaydir"></div></main>
 <main id="sayfa-profil" class="ekran" hidden><div class="kaydir"></div></main>
 <main id="sayfa-ayarlar" class="ekran" hidden><div class="kaydir"></div></main>
+<div id="yerDuz" role="dialog" aria-modal="true" aria-labelledby="yerDuzBas" hidden><form class="pencere" tabindex="-1" autocomplete="off"><h2 id="yerDuzBas">Favori yer</h2><p id="yerDuzAlt" class="tek"></p>
+  <input id="yerDuzAd" type="text" maxlength="24" enterkeyhint="done" autocapitalize="words" aria-label="Yerin adı" placeholder="Ad ver"><div class="simgeler" id="yerDuzS" role="radiogroup" aria-label="Simge"></div>
+  <button class="dug dug-1" type="submit">Kaydet</button><div class="iki-d"><button class="metin-d" type="button" id="yerDuzOne">Öne al</button><button class="metin-d" type="button" id="yerDuzSil">Sil</button><button class="metin-d" type="button" id="yerDuzKapat">Vazgeç</button></div></form></div>
 <div id="guncel" role="alertdialog" aria-modal="true" aria-labelledby="guncelBas" aria-describedby="guncelAlt" hidden><div class="pencere" tabindex="-1"><img src="simge/sapak-192.png" alt="" width="72" height="72" draggable="false"><h2 id="guncelBas">Yeni sürüm hazır</h2><p id="guncelAlt">Güncelleme birkaç saniye sürer. Yerlerin ve ayarların yerinde kalır.</p><button class="dug dug-1" id="guncelD">Güncelle</button><button class="metin-d" id="guncelSonra">Sonra</button></div></div>
 <div id="soru" role="dialog" aria-modal="true" aria-labelledby="soruBas" hidden><form class="yk" id="soruForm"><h2 id="soruBas"></h2><p class="ab" id="soruAlt"></p><input id="soruAlan" autocomplete="off"><div class="cift"><button class="dug dug-2" type="button" id="soruVaz">Vazgeç</button><button class="dug dug-1" type="submit" id="soruTamam"></button></div></form></div>
 <div id="yenilik" role="dialog" aria-modal="true" aria-labelledby="yenilikBas" hidden><div class="yk"><div id="yenilikIc"></div><button class="dug dug-1" id="yenilikAlt" data-yenilik-tamam>Tamam</button><button class="metin-d" id="yenilikOnce" hidden>Önceki yenilikler</button></div></div>

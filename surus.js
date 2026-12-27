@@ -2,7 +2,6 @@
 export const KABA_KONUM_M = 150; // doğruluk bunun üstündeyse (ağ/baz konumu) işaret ve ilerleme güncellenmez
 export const YENIDEN_ARALIK_MS = 15000, ARAC_ZAMAN_ASIMI_MS = 12000;
 export const VARIS_YAKIN_M = 100, VARIS_DURUS_MS = 60000, VARIS_UZAK_M = 120, VARIS_DIBI_M = 40, VARIS_UZUN_MS = 180000, DURUS_HIZ_MS = 1.5;
-export const GPS_KAYIP_MS = 5000;
 
 /** Kaba konum: işaret/ilerleme/tahmin saatine dokunmaz, yalnız doğruluk halkası çizilir. */
 export const kabaKonum = (dog) => Number.isFinite(dog) && dog > KABA_KONUM_M;
@@ -48,8 +47,20 @@ export function kalanSure(rota, ilerlemeM, toplamM) {
   return rota.sureS - (b[0] > a[0] ? a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]) : a[1]);
 }
 
-/** Tünel/GPS kaybı: son iyi örnekten bu yana 5 sn geçtiyse. */
-export const gpsKayipMi = (simdiMs, sonIyiMs) => simdiMs - sonIyiMs >= GPS_KAYIP_MS;
+/** Konum bekçisi. iPhone duran telefonda yeni konum göndermez: sessizlik kayıp demek değildir. Sessizlikte önce konum tek tek sorulur (SOR_MS), yanıt yoksa izleme
+ * yeniden kurulur (KUR_MS); ancak ikisi de sonuçsuz kalırsa ekranda küçük "Konum zayıf" çıkar (yolda ZAYIF_MS, dururken DURAN_MS). Sesli uyarı yoktur; araç bu sırada tahminle ilerler. */
+export const SOR_MS = 3000, SOR_ARA_MS = 4000, KUR_MS = 12000, KUR_ARA_MS = 20000, ZAYIF_MS = 20000, DURAN_MS = 60000;
+export class KonumBekcisi {
+  constructor() { this.basla(0); }
+  basla(t) { this.son = this.sorT = this.kurT = t; this.hiz = 0; this.geldi = false; }
+  ornek(t, hiz) { this.son = t; this.geldi = true; if (Number.isFinite(hiz)) this.hiz = hiz; }
+  /** Saniyede bir: { sor, kur, zayif }. */
+  tik(t) {
+    const s = t - this.son, sor = s >= SOR_MS && t - this.sorT >= SOR_ARA_MS, kur = s >= KUR_MS && t - this.kurT >= KUR_ARA_MS;
+    if (sor) this.sorT = t; if (kur) this.kurT = t;
+    return { sor, kur, zayif: s >= (this.geldi && this.hiz < DURUS_HIZ_MS ? DURAN_MS : ZAYIF_MS) };
+  }
+}
 
 /** /route ve /search isteği: zaman aşımlı; yanıtsız ağ sonsuza dek beklemez. getir = fetch (testte sahte). */
 export async function aracGetir(getir, taban, yol, sorgu, zamanMs = ARAC_ZAMAN_ASIMI_MS) {

@@ -1,5 +1,43 @@
 [
  {
+  "surum": "1.2.0",
+  "tarih": "2026-12-27",
+  "baslik": "Konum daha sağlam",
+  "simge": "git",
+  "maddeler": [
+   {
+    "metin": "Konum daha sağlam",
+    "satir": "Dururken yanlış sinyal uyarısı yok",
+    "simge": "git",
+    "ton": "duzeltme"
+   },
+   {
+    "metin": "Aracını seç",
+    "satir": "6 araç, 7 renk. Ayarlar, Aracın",
+    "simge": "arac",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Favori yerler",
+    "satir": "İstediğin yeri adıyla ve simgesiyle ekle",
+    "simge": "yerler",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Ara durak ve otopark",
+    "satir": "Yolda bir yere uğra, İSPARK'ta boş yeri gör",
+    "simge": "park",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Daha sakin gece",
+    "satir": "Işıksız binalar, okunur sokak adları",
+    "simge": "harita",
+    "ton": "duzeltme"
+   }
+  ]
+ },
+ {
   "surum": "1.1.0",
   "tarih": "2026-12-27",
   "baslik": "Baştan yeni tasarım",

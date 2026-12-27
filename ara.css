@@ -99,3 +99,6 @@ header.ara-ust{gap:4px;padding:calc(var(--ust) + 8px) 8px 8px 4px}.ara-ust .sd{b
 .ara .akis{border-bottom:0;margin-inline:-16px}.ara .karo{width:28px;height:28px}.ara .satir.ara-sat{padding-left:16px}.ara .ara-sat .bas{font-weight:600;font-size:19px}.akis>.ara-sat+.ak-bas{border-top:1px solid var(--cizgi)}
 .tmz{font-size:16px;padding-top:3px}.ak-bas h2.grup{margin-left:16px;font-size:16px}
 .yaprak{border-top:1px solid var(--cizgi);box-shadow:none}
+/* otopark, akaryakıt… listesi: seçili satırın çerçevesi iki yanda eşit, "Yol tarifi" içinde */
+.y-liste .ara-sat.secili{width:auto;margin-inline:8px;padding:0 0 10px;border-radius:12px;background:color-mix(in srgb,var(--kz) 12%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--kz) 45%,transparent)}[data-tema=koyu] .y-liste .ara-sat.secili{background:color-mix(in srgb,var(--kz) 30%,var(--kart));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--kz) 80%,#fff)}
+.y-liste .ara-sat.secili .sec,[data-tema=koyu] .y-liste .ara-sat.secili .sec{background:none;box-shadow:none;padding-inline:8px}.y-liste .ara-sat.secili::before,.y-liste .ara-sat.secili+.ara-sat::before{display:none}.igne-k .etk{max-width:170px;overflow:hidden;text-overflow:ellipsis}

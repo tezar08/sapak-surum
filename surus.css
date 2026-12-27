@@ -38,8 +38,6 @@
 #yigin:not([hidden]){position:absolute;z-index:3;right:calc(var(--sr-sag) + 12px);bottom:calc(var(--ust-bar,84px) + 68px);display:grid;gap:8px;opacity:0;visibility:hidden;transform:translateX(8px);transition:opacity 120ms,transform 120ms,visibility 0s 120ms}
 #yigin.acik{opacity:1;visibility:visible;transform:none;transition:opacity 160ms,transform 160ms,visibility 0s}#yigin .daire{position:static;width:56px;height:56px}
 /* araç işareti (yol düzleminde) */
-.im-far{display:none}[data-tema=koyu] .im-far{display:block}.im-cizgi{fill:var(--murekkep);stroke:var(--murekkep);stroke-width:5}.im-arka{fill:color-mix(in srgb,var(--beyaz) 66%,var(--murekkep))}
-.im-cam{fill:var(--murekkep)}.im-stop{fill:var(--p-sinir)}.puck .golge{stop-color:var(--murekkep)}.puck .isikli{stop-color:var(--beyaz)}.puck .golgeli{stop-color:color-mix(in srgb,var(--beyaz) 86%,var(--murekkep))}
 /* dar, kısa ve yatay ekran */
 @media (max-width:374px){:root{--ok:54px;--mes:46px;--ad:20px;--ad-s:23px;--levha-h:98px}#manevra:not([hidden]){padding:8px 14px 6px 12px;column-gap:11px}#levha[data-hal=uzak] #manevra{--ok:34px;--mes:36px;min-height:64px}}
 @media (max-width:340px){#surusCubuk:not([hidden]){gap:9px;padding-left:calc(var(--sr-sol) + 10px)}#hiz:not([hidden]){gap:5px;padding-right:9px}#hizDeger{font-size:28px;min-width:38px}#hizSinir{--hiz-h:42px;font-size:17px}#kVaris{font-size:24px}.kalan{font-size:15px;column-gap:6px}.surus-bitir{min-width:60px;padding-inline:10px;font-size:17px}}
