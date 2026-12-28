@@ -1,17 +1,22 @@
 // Yol süresi motoru: TomTom'un canlı, her zamanki ve boş yol sürelerinden tek tahmin; çıkış saati planı. Saf (DOM/ağ yok): test/sure.test.mjs.
-/** Sıkışıkta TomTom süresi İstanbul'da oranla kısa kalıyor (kıyas: test/trafik-kiyas.mjs, 2026-12-28 17:09-18:33, beş ölçüm: ortalama %14 kısa, yoldan yola %0-26; pay bilerek ortalamanın altında). Yol boşaldıkça pay sıfıra iner; boş yolun %40 üstünde tam uygulanır. */
-export const SIKISIK_PAY = 0.12, TAM_SIKISIK = 0.4;
+/** TomTom o anın hızını sayar; trafik yükselirken yol boyunca daha da sıkışır ve süre kısa kalır, azalırken kalmaz. Kıyas (test/trafik-kiyas.mjs, 2026-12-28, Google'a göre): 17:09-18:17'de %14-18 kısa, 18:33'te %9-13, 19:43'te sapma yok.
+ * Boş yolun %40 üstünde tam uygulanır. Sabah saatleri tek örnekten kabul; gün ortası, gece ve hafta sonu ölçülmedi: pay yok. */
+export const SIKISIK_PAY = 0.14, TAM_SIKISIK = 0.4;
+const YUKSELIS = [[390, 420, 510, 570], [930, 960, 1095, 1170]]; // hafta içi, gün dakikası: başlar, tam, azalmaya başlar, biter (06:30-09:30, 15:30-19:30)
 // Okul ve işlerin kapalı olduğu günler: "her zamanki yoğunluk" geçerli değildir. shortcut: dinî bayramlar 2027 sonuna kadar yazılı, 2028'den önce eklenir.
 const SABIT_TATIL = new Set(["01-01", "04-23", "05-01", "05-19", "07-15", "08-30", "10-29"]);
 const BAYRAM = [["2027-03-09", "2027-03-11"], ["2027-05-16", "2027-05-19"]];
 const gunu = (ms) => new Date(ms + 3 * 3600000).toISOString().slice(0, 10);
 export const tatilMi = (ms) => { const g = gunu(ms); return SABIT_TATIL.has(g.slice(5)) || BAYRAM.some(([a, b]) => g >= a && g <= b); };
 
-/** TomTom özeti → { sureS, gecikmeS }. Canlı veri yoğunluğu eksik görürse her zamanki süre taban olur; gecikme = boş yola göre fazlalık. Ek alanlar yoksa TomTom'un sayısı aynen kalır. */
+/** Trafiğin yükseldiği saatlerde 1, dışında 0, arada kademeli. */
+export const yukselis = (ms) => { const d = new Date(ms + 3 * 3600000), dk = d.getUTCHours() * 60 + d.getUTCMinutes(); if (d.getUTCDay() % 6 === 0 || tatilMi(ms)) return 0;
+  return Math.max(0, ...YUKSELIS.map(([a, b, c, e]) => Math.min(1, (dk - a) / (b - a), (e - dk) / (e - c)))); };
+/** TomTom özeti → { sureS, gecikmeS }. Trafik yükselirken canlı veri yoğunluğu eksik görürse her zamanki süre taban olur; gecikme = boş yola göre fazlalık. Ek alanlar yoksa TomTom'un sayısı aynen kalır. */
 export function sureTahmini(s, simdi = Date.now()) {
   const canli = Math.trunc(s?.travelTimeInSeconds) || 0, bos = s?.noTrafficTravelTimeInSeconds, her = s?.historicTrafficTravelTimeInSeconds;
   if (!(bos > 0) || !(her > 0) || !canli) return { sureS: canli, gecikmeS: Math.trunc(s?.trafficDelayInSeconds) || 0 };
-  const taban = tatilMi(Date.parse(s.departureTime) || simdi) ? canli : Math.max(canli, her), sureS = Math.round(taban * (1 + SIKISIK_PAY * Math.min(1, Math.max(0, taban / bos - 1) / TAM_SIKISIK)));
+  const y = yukselis(Date.parse(s.departureTime) || simdi), taban = canli + y * Math.max(0, her - canli), sureS = Math.round(taban * (1 + y * SIKISIK_PAY * Math.min(1, Math.max(0, taban / bos - 1) / TAM_SIKISIK)));
   return { sureS, gecikmeS: Math.max(0, Math.round(sureS - bos)) };
 }
 

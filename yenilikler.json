@@ -1,5 +1,19 @@
 [
  {
+  "surum": "1.2.7",
+  "tarih": "2026-12-28",
+  "baslik": "Süre saate göre ayarlanır",
+  "simge": "rota",
+  "maddeler": [
+   {
+    "metin": "Trafikli süre",
+    "satir": "Trafik azalırken fazla dakika eklenmez",
+    "simge": "rota",
+    "ton": "duzeltme"
+   }
+  ]
+ },
+ {
   "surum": "1.2.6",
   "tarih": "2026-12-28",
   "baslik": "Trafik artık yolun üstünde",
