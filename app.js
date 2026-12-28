@@ -10,7 +10,7 @@ import { AracIsaret, ARACLAR, RENKLER, kucukCiz } from "./arac.js";
 import { YolGorunum, yolSil } from "./yolgor.js";
 import { kisalt, levhaOku, adYaz } from "./levha.js";
 import { ARAC_URL, ISPARK_URL } from "./ayar.js";
-import { yogunCizgi, anaYol, rotaSeridi, nedenMetni, cizgiVeri, cokCizgiVeri, kullaniciJesti, kumulatif, noktaIndeksi, gecerliSinir, asimMi, uyariZamani, ZAYIF_KONUM_M, metrePiksel0, geceMi, manevraMetni, konumdanHiz, rotaSatirlari, farkMetni, yolMaliyeti, ayarSayi, cikisZamani, departAtYaz } from "./mantik.js";
+import { yogunCizgi, yogunMetre, anaYol, rotaSeridi, nedenMetni, cizgiVeri, cokCizgiVeri, kullaniciJesti, kumulatif, noktaIndeksi, gecerliSinir, asimMi, uyariZamani, ZAYIF_KONUM_M, metrePiksel0, geceMi, manevraMetni, konumdanHiz, rotaSatirlari, farkMetni, yolMaliyeti, ayarSayi, cikisZamani, departAtYaz } from "./mantik.js";
 import { rotaHavasi, havaMetni, HAVA_AD } from "./hava.js"; import { cikisSaatleri, enIyiCikis, havaliSure } from "./sure.js";
 import { rotalariCoz } from "./tomtom.js";
 import { aramaKur } from "./araekran.js";
@@ -98,7 +98,7 @@ izleme.konumdaPx = () => { if (!puckSon) return null; const p = harita.project(p
 izleme.isaretFarkM = (lat, lon) => (puckSon ? Math.round(mesafe([puckSon[1], puckSon[0]], [lat, lon])) : null); // test: işaretin verilen noktaya uzaklığı
 izleme.trafik = () => !!harita.getLayer("trafik") && !!harita.getSource("trafik"); // test: trafik katmanı var mı
 izleme.katmanlar = () => harita.getStyle().layers.map((l) => l.id); // test: katman sırası (rota POI altında)
-izleme.yol = () => ({ acik: yolGor.acik, sayi: yolGor.sayi, ayrinti: yolGor.son?.ayrinti ?? null, oturan: yolGor.son?.yol ?? null, sure: yolGor.son?.sure ?? null, kaynak: akis.kaynak, hata: yolGor.hata ?? null }); // test: gerçek yol yüzeyinin durumu
+izleme.yol = () => ({ acik: yolGor.acik, sayi: yolGor.sayi, ayrinti: yolGor.son?.ayrinti ?? null, oturan: yolGor.son?.yol ?? null, sure: yolGor.son?.sure ?? null, kaynak: akis.kaynak, hata: yolGor.hata ?? null, yogun: [...new Set(harita.querySourceFeatures("yol-alan").filter((f) => f.properties.t === "hali").map((f) => f.properties.d))].sort() }); // test: gerçek yol yüzeyinin durumu
 izleme.rotaOpaklik = () => ["rota", "rota-kenar"].map((id) => harita.getPaintProperty(id, "line-opacity")); // test: varışta 0,25
 izleme.kadraj = (g) => harita.jumpTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 }, ...g }); // test: kadraj
 izleme.katman = (id) => harita.getLayoutProperty(id, "visibility") ?? "visible"; // test: çizgi katmanı görünürlüğü // test: açılış görünümü (konum içermez)
@@ -528,7 +528,7 @@ function surusKur() {
   ses.yeniRota(); sinirKum = null; varisIz.sifirla(); // yeni rota: tekrar süzgeci ve hız sınırı mesafe dizisi eskiyi taşımaz; okunan cümle kesilmez
   anonBas = izleme.anonslar.length; varildi = false; varisSoylendi = false; hizRef = null; hizSon = NaN; if (izleme.ani) { gecenM += izleme.ani.ilerlemeM; izleme.ani.ilerlemeM = 0; } toplamM = uzunluk(rota.nokta);
   kameraYolda = aktifMod === "car" ? rotadaKameralar(rota.nokta, kumulatif(rota.nokta, mesafe), kameraVeri) : [];
-  akis.rota(rota.nokta); akis.ornek(0, sonHiz * hizKat, performance.now()); if (aktifMod === "car") yolGor.basla(rota);
+  akis.rota(rota.nokta); akis.ornek(0, sonHiz * hizKat, performance.now()); if (aktifMod === "car") yolGor.basla(rota, yogunMetre(rota, mesafe));
 }
 /** Sürüş başı özet: süre ve trafik gecikmesi (varış saati ekranda). Ayrıntı "Yalnız uyarılar" ise core susturur. */
 function baslangicOzeti() {
@@ -547,7 +547,7 @@ async function hizliBak(a, lat, lon, tMs) {
   hizliMs = tMs; const bu = rota, tahminS = kalanSure(rota, a.ilerlemeM, toplamM) * tazeOran, kalan = rota.nokta.slice(noktaIndeksi(kumulatif(rota.nokta, mesafe), a.ilerlemeM));
   try {
     const taze = rotalariCoz(await aracGet("/route", { ...rotaSorgu([lat, lon], hedef), maxAlternatives: 2 })), ayni = ayniYol(taze, kalan), o = hizliYol(taze, kalan);
-    if (ayni && rota === bu && surus && !varildi && !yenidenBekliyor && tahminS > 0) { tazeOran *= ayni.sureS / tahminS; yogunR = { rota, r: ayni, basM }; } // yoldayken trafik değişti: varış saati ve yoldaki renkler tazelenir
+    if (ayni && rota === bu && surus && !varildi && !yenidenBekliyor && tahminS > 0) { tazeOran *= ayni.sureS / tahminS; yogunR = { rota, r: ayni, basM }; yolGor.trafik(yogunMetre(ayni, mesafe, basM), izleme.ani?.ilerlemeM ?? basM); } // yoldayken trafik değişti: varış saati ve yoldaki renkler tazelenir
     if (!o || rota !== bu || !surus || varildi || yenidenBekliyor) return;
     hizliSonM = basM + o.ayrimM - HIZLI.payM; if (!((izleme.ani?.ilerlemeM ?? 0) < hizliSonM)) return; // ayrım noktası geçildi ya da çok yakın: öneri geç kaldı
     hizliRota = o.rota; const no = anaYol(o.rota); $("hizliOneri").dataset.yol = no[0] === "O" ? "otoyol" : no ? "devlet" : "sehir";

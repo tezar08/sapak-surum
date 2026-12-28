@@ -23,6 +23,12 @@ export function yogunCizgi(liste, mesafe) {
   return { type: "FeatureCollection", features: f };
 }
 
+/** Rotanın yoğun bölümleri rota metresiyle: [{ bas, son, d }] (sürüşteki yol halısı için). kay: taze yanıtın sorulduğu rota metresi. */
+export function yogunMetre(r, mesafe, kay = 0) {
+  if (!r?.trafik?.length) return []; const k = (r.kum ??= kumulatif(r.nokta, mesafe));
+  return r.trafik.filter((t) => t.duzey >= 1).map((t) => ({ bas: kay + k[t.bas], son: kay + k[Math.min(t.son, k.length - 1)], d: Math.min(3, t.duzey) })).filter((t) => t.son > t.bas);
+}
+
 // --- Hız sınırı (TomTom SPEED_LIMIT bölümleri, rota nokta indeksine göre) ---
 export const SINIR_UYARI_MS = 30000; // sesli uyarı en çok 30 sn'de bir
 /** Rotanın nokta dizisine göre kümülatif mesafe (m): kum[i] = i. noktaya kadar. */

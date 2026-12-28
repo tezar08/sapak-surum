@@ -1,5 +1,25 @@
 [
  {
+  "surum": "1.2.8",
+  "tarih": "2026-12-28",
+  "baslik": "Yolda trafik rengi",
+  "simge": "rota",
+  "maddeler": [
+   {
+    "metin": "Sürüşte trafik",
+    "satir": "Yavaş turuncu, yoğun kırmızı görünür",
+    "simge": "rota",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Kamera uyarısı",
+    "satir": "Mavi levhada yazı artık okunuyor",
+    "simge": "uyari",
+    "ton": "duzeltme"
+   }
+  ]
+ },
+ {
   "surum": "1.2.7",
   "tarih": "2026-12-28",
   "baslik": "Süre saate göre ayarlanır",

@@ -7,7 +7,7 @@ const YOL_M = { motorway: 10.8, trunk: 10.5, primary: 7, secondary: 7, tertiary:
 const BANKET_M = { motorway: 1.4, trunk: 1.1, primary: 0.5, secondary: 0.4 }; // kenar çizgisinin dışındaki asfalt
 const ADIM = 4, GENISLE_M = 60, DARAL_M = 35, ITME_M = 40, RAMPA_M = 24, CIZGI = 0.3, PAY = 0.42; // CIZGI: boyalı çizgi eni (gerçeği 0,15; telefonda görünsün diye iki katı), PAY: halının şerit kenarından içeri payı
 // Boya sırası: hepsi tek dolgu katmanında, z = kat × 10 + geçiş. Aynı kattaki yüzeyler kavşakta birbirine karışır, üst kat alttakini örter.
-const GECIS = { golge: -1, kenar: 0, asfalt: 1, cizgi: 2, ic: 3, serit: 4, burun: 4, hali: 5, tarama: 6, yon: 6, git: 8 };
+const GECIS = { golge: -1, kenar: 0, asfalt: 1, cizgi: 2, ic: 3, serit: 4, burun: 4, halikenar: 4.8, hali: 5, tarama: 6, yon: 6, git: 8 };
 const kok = (y) => y.sinif.replace("_link", ""), bagli = (y) => y.sinif.endsWith("_link"), buyuk = (y) => /^(motorway|trunk|primary|secondary)/.test(y.sinif), hizli = (y) => /^(motorway|trunk)/.test(y.sinif);
 const yumusak = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const sayi = (x) => { const n = parseInt(x, 10); return n > 0 && n < 9 ? n : 0; };
@@ -120,8 +120,8 @@ function seyrelt(p) {
 const ofset = (y, i, u) => [y.e[i][0] + y.dik[i][0] * u, y.e[i][1] + y.dik[i][1] * u];
 /** Eksenin [i0, i1] arasında sol(i)..sag(i) ofsetleri arasındaki bant (halka). tas: uçlardan taşma (ek yerinde kıl payı boşluk kalmasın). */
 function bant(y, sol, sag, i0 = 0, i1 = y.e.length - 1, tas = 0) {
-  const a = [], b = [], it = (p, i, t) => [p[0] - y.dik[i][1] * t, p[1] + y.dik[i][0] * t];
-  for (let i = i0; i <= i1; i++) { const t = i === i0 ? -tas : i === i1 ? tas : 0; a.push(it(ofset(y, i, sol(i)), i, t)); b.push(it(ofset(y, i, sag(i)), i, t)); }
+  const a = [], b = [], it = (p, i, t) => [p[0] - y.dik[i][1] * t, p[1] + y.dik[i][0] * t], koy = (l, p, i) => { const q = l.at(-1); if (q && i < i1 && (p[1] - q[1]) * y.dik[i][0] - (p[0] - q[0]) * y.dik[i][1] < 0) return; l.push(p); }; // keskin virajın iç kenarı geri katlanıp çapak yapmasın
+  for (let i = i0; i <= i1; i++) { const t = i === i0 ? -tas : i === i1 ? tas : 0; koy(a, it(ofset(y, i, sol(i)), i, t), i); koy(b, it(ofset(y, i, sag(i)), i, t), i); }
   const h = [...seyrelt(a), ...seyrelt(b.reverse())]; h.push(h[0]); return h;
 }
 /** Kırık çizgi boyunca w metre enli bant (boyalı çizgi). */
@@ -195,6 +195,7 @@ function koyuluk({ ag, dug }, hali) {
 
 /** Halıdaki gidiş oklarının yerleri: OK_M'de bir, faz'dan başlayarak [örnek, yer, yön]. */
 export const OK_M = 16;
+const KENAR = [0, 0, 0.2, 0.42]; // kırmızı halının içindeki beyaz kenar (m); tıkalıda iki kat kalın ve ok çift: renk tek başına anlam taşımaz
 export function halideOk(hali, faz = 0) {
   const l = []; let i = 0; if (hali.length < 2) return l;
   for (let s = ((faz % OK_M) + OK_M) % OK_M; s < hali.at(-1).s; s += OK_M) { while (hali[i + 1].s < s) i++; const a = hali[i], b = hali[i + 1], t = (s - a.s) / ((b.s - a.s) || 1); l.push([a, ara(a.p, b.p, t), birim(ara(a.d, b.d, t))]); }
@@ -204,7 +205,7 @@ export function halideOk(hali, faz = 0) {
 export function yuzey(A, hali = [], pencere = null, faz = 0) {
   const { ag, dug, catal, Y } = A, F = { alan: [], dikme: [] }, cz = (l) => l.map(Y.geri), rs = new Set(hali.map((x) => x.y).filter(Boolean)), M = pencere && Y.ileri(pencere.yer), icte = (p) => !M || boy(fark(M, p)) < pencere.r;
   const ters = new Map(); for (const x of hali) if (x.y && !ters.has(x.y)) ters.set(x.y, x.t < 0); // rota yolu çizildiği yönün tersine mi gidiyor
-  const koyu = koyuluk(A, hali), alan = (t, kat, cok, z, k = 0) => { if (cok.length) F.alan.push({ type: "Feature", properties: { t, z: z ?? (kat + 3) * 10 + GECIS[t] + (k ? 0.5 : 0), k }, geometry: { type: "MultiPolygon", coordinates: cok.map((h) => h.map(cz)) } }); };
+  const koyu = koyuluk(A, hali), alan = (t, kat, cok, z, k = 0, ek = null) => { if (cok.length) F.alan.push({ type: "Feature", properties: { t, z: z ?? (kat + 3) * 10 + GECIS[t] + (k ? 0.5 : 0), k, ...ek }, geometry: { type: "MultiPolygon", coordinates: cok.map((h) => h.map(cz)) } }); };
   const kavsak = (y, bas) => { const n = y.n[bas ? 0 : y.n.length - 1][2], l = dug.get(n) ?? []; if (l.length < 3 && !(l.length === 2 && l.some((k) => !k.bas && !k.son))) return 0; if (catal.some((c) => c.id === n)) return 0; return Math.max(...l.filter((k) => k.y !== y).map((k) => k.y.g / 2), 0) + 3; };
   for (const y of ag) {
     if (y.tunel && !rs.has(y)) continue; const i0 = y.e.findIndex(icte), i1 = y.e.findLastIndex(icte); if (i1 - i0 < 1) continue;
@@ -234,11 +235,11 @@ export function yuzey(A, hali = [], pencere = null, faz = 0) {
     if (rs.has(g) && (rs.has(L) || rs.has(R))) { const uc = ara(a.at(-1), b.at(-1), 0.5), hal = []; for (let i = 0; i <= 10; i++) { const t = i / 5 * Math.PI; hal.push([uc[0] + Math.cos(t) * 0.9, uc[1] + Math.sin(t) * 0.9]); } F.dikme.push({ type: "Feature", properties: { t: "burun", h: 1.3 }, geometry: { type: "Polygon", coordinates: [cz(hal)] } }); }
   }
   // Rota halısı: kısa bantlar (kat değişince ve en çok 12 örnekte bir bölünür), üstünde gidiş okları; üst katın altında kalan yeri soluk iz.
-  const H = { e: hali.map((x) => x.p), dik: hali.map((x) => x.r) }, serit_ = (i, j, t = 0.2) => [bant(H, (k) => -hali[k].w, (k) => hali[k].w, i, j, t)], ust = ag.filter((o) => o.kat > -3 && !rs.has(o)), ort = [];
-  for (let i = 0; i + 1 < hali.length;) { let j = i + 1; while (j + 1 < hali.length && j - i < 12 && hali[j].kat === hali[i].kat && hali[j + 1].kat === hali[i].kat) j++; if (icte(hali[i].p) || icte(hali[j].p)) alan("hali", Math.max(hali[i].kat, hali[j].kat), [serit_(i, j, hali[i].kat === hali[j].kat ? 0.2 : 1.6)]); i = j; } // kat başında asfaltın taşması (1,2 m) halıyı örtmesin
-  hali.forEach((x, i) => { if (i && icte(x.p) && ust.some((o) => o.kat > x.kat && izdusum(o.e, x.p).d < o.g / 2 + o.b0 + 1)) ort.push(serit_(i - 1, i, 0)); }); alan("hayalet", 0, ort, 99);
-  const git = new Map(); for (const [x, p, d] of halideOk(hali, faz)) if (icte(p)) (git.get(x.kat) ?? git.set(x.kat, []).get(x.kat)).push([p, d]);
-  for (const [kat, l] of git) { alan("git", kat, l.flatMap(([p, d]) => damga(OK.git, p, d))); }
+  const H = { e: hali.map((x) => x.p), dik: hali.map((x) => x.r) }, serit_ = (i, j, t = 0.2, pay = 0) => [bant(H, (k) => -hali[k].w - pay, (k) => hali[k].w + pay, i, j, t)], duz = (x) => x.yogun ?? 0, ust = ag.filter((o) => o.kat > -3 && !rs.has(o)), ort = [[], [], [], []];
+  for (let i = 0; i + 1 < hali.length;) { let j = i + 1; while (j + 1 < hali.length && j - i < 12 && hali[j].kat === hali[i].kat && hali[j + 1].kat === hali[i].kat && duz(hali[j]) === duz(hali[i])) j++; if (icte(hali[i].p) || icte(hali[j].p)) { const kat = Math.max(hali[i].kat, hali[j].kat), t = hali[i].kat === hali[j].kat ? 0.2 : 1.6, y = duz(hali[i]); alan("hali", kat, [serit_(i, j, t, -KENAR[y])], undefined, 0, { d: y }); if (y > 1) alan("halikenar", kat, [serit_(i, j, t)]); } i = j; } // kat başında asfaltın taşması (1,2 m) halıyı örtmesin
+  hali.forEach((x, i) => { if (i && icte(x.p) && ust.some((o) => o.kat > x.kat && izdusum(o.e, x.p).d < o.g / 2 + o.b0 + 1)) ort[duz(hali[i - 1])].push(serit_(i - 1, i, 0)); }); ort.forEach((l, y) => alan("hayalet", 0, l, 99, 0, { d: y }));
+  const git = new Map(); for (const [x, p, d] of halideOk(hali, faz)) if (icte(p)) { const a = `${x.kat}|${duz(x) > 1 ? duz(x) : 0}`; (git.get(a) ?? git.set(a, []).get(a)).push([p, d, Math.min(1, (x.w - KENAR[duz(x)]) * 0.52)]); } // kırmızı halıda ok beyaz
+  for (const [a, l] of git) { const [kat, y] = a.split("|").map(Number); alan("git", kat, l.flatMap(([p, d, b]) => (y ? [0, 2.4].slice(0, y - 1).flatMap((g) => damga(OK.git.map((h) => h.map(([q, r]) => [q * b, r * b - g])), p, d)) : damga(OK.git, p, d))), undefined, 0, { beyaz: y ? 1 : 0 }); }
   // Yola boyalı dönüş okları: yalnız kayıtlı şeritte; halının altındaki şeritte ayrıca ok yok.
   const orten = new Map(); for (const x of hali) if (x.y) (orten.get(x.y) ?? orten.set(x.y, new Map()).get(x.y)).set(x.i, x);
   for (const y of ag) { const yaz = y.donus?.split("|"), ok = []; if (!yaz || !y.tek || yaz.length !== y.ns) continue;

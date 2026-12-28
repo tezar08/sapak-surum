@@ -91,7 +91,7 @@ button:disabled{cursor:default}
 .daire[aria-pressed=false] .ic{opacity:.55}
 #konumum{right:12px;top:-60px}
 /* Sürüşte ufuk pusu: uzak yol ve binalar zemine karışır, göz önündeki yola kalır (renk = harita zemini, sahne.js PALET) */
-#pus{--pus:#dfe2d8;position:absolute;inset:0 0 auto;height:34%;pointer-events:none;z-index:1;background:linear-gradient(var(--pus) 22%,transparent);transition:opacity .4s}
+#pus{--pus:#dfe2d8;position:absolute;inset:0 0 auto;height:23%;pointer-events:none;z-index:1;background:linear-gradient(var(--pus) 22%,transparent);transition:opacity .4s}
 [data-tema=koyu] #pus{--pus:#1a1d1b}#pus[hidden]{display:block;opacity:0}
 /* MİMAR 1.0.10: arama açıkken konum noktası/rota balonu kartların üstüne çıkmasın; arama sonuç iğnesi (.pin) kalır */
 body:has(#sayfa-ara:not([hidden])) #harita .maplibregl-marker:not(.pin){visibility:hidden}

@@ -10,8 +10,8 @@ export const yolSil = async (depo = globalThis.caches) => { for (const k of (awa
 export class YolGorunum {
   constructor(harita, akis) { Object.assign(this, { harita, akis, isci: null, no: 0, acik: false, rota: null, m: null, istekMs: null, sessiz: 0, son: null, sayi: 0, eski: 0 }); }
   /** Yeni rota (yeniden rota dahil). Yenisi gecikirse eski yüzey silinir: sürücüye eski yol gösterilmez, rota çizgisi görünür. */
-  basla(rota) {
-    this.rota = rota; clearTimeout(this.eski);
+  basla(rota, yogun = []) {
+    this.rota = rota; this.yogun = yogun; clearTimeout(this.eski);
     if (!this.acik) { this.acik = true; this.son = null; this.gorunum(); } else this.eski = setTimeout(() => this.bosalt(), ESKI_MS);
     this.isciKur(); this.iste(0);
   }
@@ -19,8 +19,10 @@ export class YolGorunum {
   isciKur() {
     if (!this.isci) try { const i = this.isci = new Worker(new URL("./yolisci.js", import.meta.url), { type: "module" }); i.onmessage = (e) => this.gelen(e.data); i.onerror = (e) => { if (this.isci !== i) return; this.hata = String(e.message ?? "işçi"); this.kapat(); this.bosalt(); }; } catch (e) { this.hata = String(e); }
     const r = this.rota; this.no++; this.m = null; this.istekMs = null; this.sessiz = 0;
-    this.isci?.postMessage({ t: "rota", no: this.no, nokta: Float64Array.from(r.nokta.flat()), man: r.manevralar.map((x) => ({ m: x.mesafeM, seritler: (x.seritler ?? []).map((s) => ({ izlenen: !!s.izlenen })) })) });
+    this.isci?.postMessage({ t: "rota", no: this.no, nokta: Float64Array.from(r.nokta.flat()), man: r.manevralar.map((x) => ({ m: x.mesafeM, seritler: (x.seritler ?? []).map((s) => ({ izlenen: !!s.izlenen })) })), yogun: this.yogun });
   }
+  /** Yoldayken trafik değişti: halının rengi hemen yenilenir. */
+  trafik(yogun, m) { if (!this.acik) return; this.yogun = yogun; this.isci?.postMessage({ t: "yogun", no: this.no, yogun }); this.m = null; this.iste(m); }
   kapat() { this.isci?.terminate(); this.isci = null; }
   /** Yüzeyi kaldırır, rota çizgisini geri getirir. */
   bosalt() { if (!this.son) return; this.son = null; yolYaz(this.harita, null); rotaCizgisi(this.harita, false); }
