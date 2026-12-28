@@ -1,5 +1,43 @@
 [
  {
+  "surum": "1.3.0",
+  "tarih": "2026-12-28",
+  "baslik": "Parmağınla daha kolay",
+  "simge": "harita",
+  "maddeler": [
+   {
+    "metin": "Kenardan geri",
+    "satir": "Sayfayı sol kenardan çekince kapanır",
+    "simge": "kalem",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Kaydırıp sil",
+    "satir": "Yerleri sola çek, istersen geri al",
+    "simge": "cop",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Haritaya basılı tut",
+    "satir": "Bastığın yere yol tarifi al",
+    "simge": "harita",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Varış iğnesi",
+    "satir": "Gideceğin yer adıyla ve simgesiyle görünür",
+    "simge": "yerler",
+    "ton": "duzeltme"
+   },
+   {
+    "metin": "Trafik çizgisi",
+    "satir": "Diğer yolların trafiği de net seçilir",
+    "simge": "rota",
+    "ton": "duzeltme"
+   }
+  ]
+ },
+ {
   "surum": "1.2.8",
   "tarih": "2026-12-28",
   "baslik": "Yolda trafik rengi",

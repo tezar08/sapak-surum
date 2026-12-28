@@ -59,6 +59,12 @@ export class Dizin {
     const kat = this.kat[this.k[j]], m = konum ? mesafe(konum, [this.la[j], this.lo[j]]) : null, mah = this.h[j] >= 0 ? this.mah[this.h[j]] : "";
     return { ad: this.ad[j], adres: [this.ilce[this.i[j]] ?? "", mah === "Merkez" ? "" : mah].filter((x) => x && x !== this.ad[j]).join(" · ") || "İstanbul", lat: this.la[j], lon: this.lo[j], kat, aile: AILE[kat] ?? "yer", m, onem: this.o[j] };
   }
+  /** Haritada basılan noktaya en yakın kayıtlı yer (en çok 150 m); yoksa null. */
+  yakin(la, lo, sinir = 150) {
+    let en = sinir, k = -1; const kx = Math.cos((la * Math.PI) / 180) * 111320;
+    for (let j = 0; j < this.n; j++) { const y = Math.abs(this.la[j] - la) * 111320; if (y > en) continue; const m = Math.hypot(y, (this.lo[j] - lo) * kx); if (m < en) { en = m; k = j; } }
+    return k < 0 ? null : this.satir(k, null);
+  }
   tara(soz, konum, n) {
     const l = [], tam = soz.join(" "), kx = Math.cos((41 * Math.PI) / 180) * 111.32, bas = soz.map((k) => " " + k);
     for (let j = 0; j < this.n; j++) {

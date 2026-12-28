@@ -108,7 +108,8 @@ export function rotaSeridi(r, kum) {
   const m0 = kum[Math.min(en.bas, kum.length - 1)] ?? 0, sokak = (r.manevralar ?? []).findLast((m) => m.sokak && m.mesafeM <= m0 + 30)?.sokak ?? "";
   return { yogun, neden: { tur: { ROAD_CLOSURE: "kapali", ROAD_WORK: "calisma" }[en.tur] ?? "yogun", dk, sokak } };
 }
-export const nedenMetni = ({ tur, dk, sokak }) => (tur === "acik" ? "Yol açık" : tur === "yavas" ? "Yer yer yavaş" : [{ yogun: "Yoğun", calisma: "Yol çalışması", kapali: "Kapalı yol" }[tur], sokak].filter(Boolean).join(": ") + (dk >= 1 ? ` +${dk} dk` : ""));
+/** ad: satırın başlığındaki yol; aynı yol iki kez yazılmaz ("Yoğun +27 dk"). */
+export const nedenMetni = ({ tur, dk, sokak: s }, ad = "", sokak = s && s === ad ? "" : s) => (tur === "acik" ? "Yol açık" : tur === "yavas" ? "Yer yer yavaş" : [{ yogun: "Yoğun", calisma: "Yol çalışması", kapali: "Kapalı yol" }[tur], sokak].filter(Boolean).join(": ") + (dk >= 1 ? ` +${dk} dk` : ""));
 
 /** Yol maliyeti (TL): km × tüketim/100 × fiyat, tam sayıya yuvarlanır. Tüketim ya da fiyat boş/geçersizse null (gösterme). */
 export const yolMaliyeti = (mesafeM, litre100, fiyat) => (litre100 > 0 && fiyat > 0 && mesafeM > 0 ? Math.round((mesafeM / 1000) * (litre100 / 100) * fiyat) : null);

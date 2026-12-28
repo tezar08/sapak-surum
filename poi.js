@@ -171,4 +171,9 @@ const ROTA_ALTI = "poi-sapak";
     }
     return { puck: (ll) => m.getSource('engel-puck')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: ll } }) };
   }
-export { kur, engelKur, surusKipi, tekil, sprite, glifOku, ROTA_ALTI };
+  /** Dokunulan noktadaki yer (parmak payı 14 px) ya da null. */
+  function dokunulan(m, p) {
+    const f = m.queryRenderedFeatures([[p.x - 14, p.y - 14], [p.x + 14, p.y + 14]], { layers: KAT.map((k) => k[0]).filter((id) => m.getLayer(id)) })[0];
+    return f?.properties.ad ? { ad: f.properties.ad, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] } : null;
+  }
+export { dokunulan, kur, engelKur, surusKipi, tekil, sprite, glifOku, ROTA_ALTI };

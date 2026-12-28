@@ -38,7 +38,7 @@ const ONERI = [["okul", /okul|lise|üniversite|kolej|kreş|kampüs|dershane/], [
 export const simgeOner = (ad) => ONERI.find(([, d]) => d.test(String(ad).toLocaleLowerCase("tr-TR")))?.[0] ?? null;
 /** Favori ekle ya da değiştir (i: düzenlenen sıra). Aynı nokta iki kez olmaz; yeni yer sona gelir. ad: kullanıcının verdiği ad, adr: yerin kendi adı. Liste doluysa değişmez. */
 export function favoriYaz(liste, f, i = liste.findIndex((x) => anah(x) === anah(f))) {
-  const k = { ad: (String(f.ad).trim() === liste[i]?.ad?.slice(0, 24).trim() ? liste[i].ad : String(f.ad).trim().slice(0, 24)) || "Yer", /* eski uzun ad, değiştirilmediyse kesilmez */ adr: String(f.adr ?? "").slice(0, 120), lat: Number(f.lat), lon: Number(f.lon), t: f.t, simge: YER_SIMGE.includes(f.simge) ? f.simge : "yildiz" };
+  const k = { ad: (String(f.ad).trim() === liste[i]?.ad?.slice(0, 40).trim() ? liste[i].ad : String(f.ad).trim().slice(0, 40)) || "Yer", /* eski uzun ad, değiştirilmediyse kesilmez */ adr: String(f.adr ?? "").slice(0, 120), lat: Number(f.lat), lon: Number(f.lon), t: f.t, simge: YER_SIMGE.includes(f.simge) ? f.simge : "yildiz" };
   return i >= 0 ? liste.map((x, j) => (j === i ? k : x)) : liste.length < KAYIT_SAYI ? [...liste, k] : liste;
 }
 export const oneAl = (liste, i) => [liste[i], ...liste.filter((_, j) => j !== i)];

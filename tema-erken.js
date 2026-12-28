@@ -30,8 +30,9 @@
     window.speechSynthesis = { getVoices: function () { return []; }, cancel: function () { soz = null; a.sus(); }, speak: function (u) { if (u.volume > 0) { soz = u; a.konus(u.text, u.volume); } } };
     window.__sozBitti = function () { var u = soz; soz = null; if (u && u.onend) u.onend(); };
   }
-  window.__sapakGeri = function () { // geri tuşu: en üstteki açık pencereyi ya da sayfayı kapatır; ana ekranda ve sürüşte uygulama arkaya gider
-    var d = ["#soruVaz", "#yerDuzKapat", "#guncelSonra", "#yenilik .dug-1", "#sayfa-ara .sd", ".ust .sd", "#yerKapat", "#geri"].map(function (s) { return document.querySelector(s); }).find(function (x) { return x && x.getClientRects().length; });
-    if (d) d.click(); return !!d;
-  };
 })();
+
+window.__sapakGeri = function () { // geri tuşu: en üstteki açık pencereyi ya da sayfayı kapatır; ana ekranda ve sürüşte uygulama arkaya gider
+  var d = ["#soruVaz", "#yerDuzKapat", "#guncelSonra", "#yenilik .dug-1", "#sayfa-ara .sd", ".ust .sd", "#yerKapat", "#geri"].reduce(function (b, s) { return b || Array.prototype.find.call(document.querySelectorAll(s), function (x) { return x.getClientRects().length && !x.closest(".kopya"); }); }, null); // aynı düğme kapalı sayfalarda da var: görünen aranır
+  if (d) d.click(); return !!d;
+};

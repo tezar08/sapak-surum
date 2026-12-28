@@ -19,6 +19,8 @@ const bolumBul = (bolumler, tur, pi) => bolumler.find((b) => b.sectionType === t
 /** Yol numarası levhadaki gibi ("O-3", "D-100"); yoksa boş. Avrupa (E) numarası levhada ikincil olduğundan atlanır. */
 const yolNo = (l) => { for (const x of Array.isArray(l) ? l : []) { const m = /^\s*([OD])\s*-?\s*(\d{1,3})\b/i.exec(typeof x === "string" ? x : x?.text ?? ""); if (m) return `${m[1].toUpperCase()}-${m[2]}`; } return ""; };
 
+/** Feribotla geçilen bölümün ortası ya da null. */
+const vapurYeri = (nokta, bolumler) => { const f = bolumler.find((b) => b.sectionType === "FERRY"), a = nokta[f?.startPointIndex], b = nokta[f?.endPointIndex]; return a && b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : null; };
 export function rotalariCoz(j) {
   const dizi = j?.routes;
   if (!Array.isArray(dizi)) throw new Error("Rota yanıtı anlaşılamadı.");
@@ -38,7 +40,7 @@ export function rotalariCoz(j) {
     const trafik = bolumler.filter((b) => b.sectionType === "TRAFFIC").map((b) => ({ bas: b.startPointIndex ?? 0, son: b.endPointIndex ?? -1, sn: sayi(b.delayInSeconds), duzey: sayi(b.magnitudeOfDelay), tur: b.simpleCategory ?? "OTHER" })).filter((b) => b.son > b.bas);
     const s = r.summary ?? {}, t = sureTahmini(s), oran = t.sureS / (sayi(s.travelTimeInSeconds) || 1);
     if (oran !== 1) for (const m of manevralar) if (m.sureS != null) m.sureS = Math.round(m.sureS * oran); // kalan süre eğrisi toplamla aynı ölçekte
-    return { nokta, mesafeM: sayi(s.lengthInMeters), ...t, manevralar, sinirlar, trafik, ucretli: bolumler.some((b) => /^TOLL/.test(b.sectionType)), feribot: bolumler.some((b) => b.sectionType === "FERRY") };
+    return { nokta, mesafeM: sayi(s.lengthInMeters), ...t, manevralar, sinirlar, trafik, ucretli: bolumler.some((b) => /^TOLL/.test(b.sectionType)), feribot: bolumler.some((b) => b.sectionType === "FERRY"), vapur: vapurYeri(nokta, bolumler) };
   }).filter((r) => r.nokta.length >= 2 && r.manevralar.length >= 2);
   if (!liste.length) throw new Error("Bu iki nokta arasında rota bulunamadı.");
   const en = liste.reduce((a, r) => (r.sureS < a.sureS ? r : a)); if (liste[0].sureS - en.sureS >= 180) liste.unshift(...liste.splice(liste.indexOf(en), 1)); // düzeltilmiş süreyle belirgin hızlı olan öne

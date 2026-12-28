@@ -244,5 +244,5 @@ export function aramaKur(dep) {
   /** Test kancası: çember halkası görünür alanda mı, ekrandaki çapı kaç px (yalnız konum içermeyen sayılar). */
   const cember = () => { if (!cemberDaire) return null; const r = cemberDaire.geometry.coordinates[0], b = harita.getBounds(), x = r.map(([lo, la]) => harita.project([lo, la]).x);
     return { sigdi: r.every(([lo, la]) => b.contains([lo, la])) && Math.min(...x) >= 0 && Math.max(...x) <= innerWidth, capPx: Math.round(Math.max(...x) - Math.min(...x)) }; };
-  return { get acik() { return d.acik; }, get dizin() { return dizin?.n ?? 0; }, hazirla, ac, kapat, cember };
+  return { get acik() { return d.acik; }, /** kategori haritası: harita açıkta, sayfa hareketleri kapalı */ get haritada() { return d.kip === "kat"; }, get dizin() { return dizin?.n ?? 0; }, yakin: (la, lo) => dizin?.yakin(la, lo) ?? null, hazirla, ac, kapat, cember };
 }

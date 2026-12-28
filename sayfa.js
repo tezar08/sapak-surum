@@ -24,8 +24,8 @@ export function hizOlc(ornek, t) {
 }
 
 /** Sayfayı kurar. el: üstten konumlu, boyu ekran kadar sayfa; kademeler(): görünür yükseklikler (px, küçükten büyüğe); liste: içeride kayan öğe.
- * cizildi(y, boy): her karede; degisti(no): hedef kademe değişince; azalt(): azaltılmış hareket mi. */
-export function sayfaKur({ el, kademeler, liste = () => null, cizildi = () => {}, degisti = () => {}, azalt = () => matchMedia("(prefers-reduced-motion:reduce)").matches }) {
+ * asagi(): en küçük kademeden aşağı çekilip bırakılınca (kapattıysa true); cizildi(y, boy): her karede; degisti(no): hedef kademe değişince; azalt(): azaltılmış hareket mi. */
+export function sayfaKur({ el, kademeler, liste = () => null, cizildi = () => {}, degisti = () => {}, asagi = () => false, azalt = () => matchMedia("(prefers-reduced-motion:reduce)").matches }) {
   const s = { y: innerHeight, v: 0, kare: 0, no: 0, hedef: innerHeight };
   const ys = () => kademeler().map((b) => innerHeight - b);
   const ciz = () => { el.style.transform = `translate3d(0,${s.y}px,0)`; cizildi(s.y, innerHeight - s.y); };
@@ -46,7 +46,7 @@ export function sayfaKur({ el, kademeler, liste = () => null, cizildi = () => {}
     if (j || (e.pointerType === "mouse" && e.button)) return; // ikinci parmak yok sayılır
     cancelAnimationFrame(s.kare);
     const li = liste(), icte = !!li && li.contains(e.target) && li.scrollHeight > li.clientHeight + 1;
-    j = { id: e.pointerId, x0: e.clientX, y0: e.clientY, bas: s.y, li: icte ? li : null, tuttu: false, hareketli: Math.abs(s.v) > 8, ornek: [{ t: e.timeStamp, y: e.clientY }] }; s.v = 0;
+    j = { id: e.pointerId, x0: e.clientX, y0: e.clientY, bas: s.y, li: icte ? li : null, tuttu: false, hareketli: Math.abs(s.v) > 8, t0: e.timeStamp, son: e.clientY, ornek: [{ t: e.timeStamp, y: e.clientY }] }; s.v = 0;
   });
   const listeninMi = (dy) => j.li && s.no === ys().length - 1 && (j.li.scrollTop > 0 || dy < 0); // liste tepede değilken ya da yukarı itilirken jest listenin
   el.addEventListener("pointermove", (e) => {
@@ -57,7 +57,7 @@ export function sayfaKur({ el, kademeler, liste = () => null, cizildi = () => {}
       if (Math.abs(dx) > Math.abs(dy) || listeninMi(dy)) { birak(false); return; }
       j.tuttu = true; j.y0 = e.clientY; el.setPointerCapture(e.pointerId); el.dataset.surukle = "";
     }
-    j.ornek.push({ t: e.timeStamp, y: e.clientY }); if (j.ornek.length > 12) j.ornek.shift();
+    j.son = e.clientY; j.ornek.push({ t: e.timeStamp, y: e.clientY }); if (j.ornek.length > 12) j.ornek.shift();
     const k = ys(), ust = Math.min(...k), alt = Math.max(...k); let y = j.bas + e.clientY - j.y0;
     if (y < ust) y = ust + lastik(y - ust, innerHeight); else if (y > alt) y = alt + lastik(y - alt, innerHeight);
     s.y = y; ciz();
@@ -66,9 +66,9 @@ export function sayfaKur({ el, kademeler, liste = () => null, cizildi = () => {}
     const o = j; j = null; delete el.dataset.surukle; if (!o) return;
     if (o.tuttu) addEventListener("click", yut, { capture: true, once: true }), setTimeout(() => removeEventListener("click", yut, { capture: true }), 60);
     if (!jest || !o.tuttu) { if (Math.abs(s.y - s.hedef) > 0.3) git(s.hedef); return; } // yalnız dokunuş: yarım kalan hareket tamamlanır
-    s.v = hizOlc(o.ornek, t); const k = ys(), h = kademeSec(s.y, s.v, k); kademeyeGit(k.indexOf(h.y), h.sonum);
+    s.v = hizOlc(o.ornek, t); const k = ys(), alt = Math.max(...k); if (o.bas >= alt - 2 && t - o.t0 < 4000 && (o.son - o.y0 > 90 || (s.v > SAVURMA && o.son - o.y0 > 24)) && asagi()) return; const h = kademeSec(s.y, s.v, k); kademeyeGit(k.indexOf(h.y), h.sonum);
   }
-  const yut = (e) => { e.stopPropagation(); e.preventDefault(); };
+  const yut = (e) => { if (!e.isTrusted) return; e.stopPropagation(); e.preventDefault(); }; // yalnız parmağın bıraktığı tık yutulur, kapatma düğmesine bizim bastığımız değil
   el.addEventListener("pointerup", (e) => { if (j?.id === e.pointerId) birak(true, e.timeStamp); });
   el.addEventListener("pointercancel", (e) => { if (j?.id === e.pointerId) birak(false); });
   // Liste tepedeyken aşağı çekiş sayfanındır: tarayıcı kaydırmayı başlatmadan durdurulur.
