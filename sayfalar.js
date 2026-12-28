@@ -100,9 +100,28 @@ function sesGrubu(a, b, sk) {
     + satir({ bas: "Dinle", alt: "300 metre sonra sağa dönün", g: "ses", buton: !sk, da: 'data-islem="dinle"', dd: sk });
 }
 /** Sürüş ayarlarının canlı örneği: anahtar değişince küçük sürüş ekranı da değişir. Araç resmi app.js'te [data-ornek-arac] içine konur. */
+const ornek = (svg, ust = "", duz = "duz") => `<div class="ornek-k"><div class="ornek" aria-hidden="true"><svg class="${duz}" viewBox="0 0 360 200" preserveAspectRatio="xMidYMax slice">${svg}</svg>${ust}</div></div>`;
+/** Rota ayarı örneği: kaç yol çizileceği ve kaçınılan yol türleri. */
+function rotaOrnek(a) {
+  const Y = ["M36 118C110 118 130 88 190 88S270 58 322 58", "M36 118C60 50 130 40 200 44S290 50 322 58", "M36 118C100 130 230 124 270 104S316 78 322 58"];
+  const cip = (ad, yok) => `<span class="o-cip ${yok ? "yok" : ""}">${ad}</span>`;
+  return ornek('<path class="o-yesil" d="M0 0h96L0 74ZM300 128l60-24v96H262Z"/><path class="o-sokak" d="M84 0 128 200M168 0l22 200M246 0l12 200M306 0l8 200M0 96l360-44M0 160l360-34M60 34l300-26"/>' + Y.slice(0, a.alt).map((d, i) => `<path class="o-alt ${i ? "" : "ana"}" d="${d}"/>`).reverse().join("") + '<circle class="o-bas" cx="36" cy="118" r="8"/><circle class="o-son" cx="322" cy="58" r="11"/>',
+    a.mod === "car" ? `<span class="o-cipler">${cip("Ücretli yol", a.ucretli)}${cip("Feribot", a.feribot)}</span>` : ""); // kaçınma yalnız araçta geçerli
+}
+/** Ses ayarı örneği: dönüşe yaklaşırken hangi cümle okunur (AnonsMotoru.kt: yalnız uyarıda yalnız "şimdi"). */
+function sesOrnek(a) {
+  const soz = [["Şimdi sağa dönün", 84, a.ses !== "kapali"], ["100 metre sonra sağa dönün", 126, a.ses === "ac"], ["500 metre sonra sağa dönün", 168, a.ses === "ac"]];
+  return ornek('<path class="o-serit" d="M50 210V72Q50 50 72 50H370"/><path class="o-gidis kenar" d="M50 210V72Q50 50 72 50H322"/><path class="o-gidis" d="M50 210V72Q50 50 72 50H322"/><path class="o-ucu" d="M320 36l22 14-22 14Z"/>' + soz.map(([m, ky, ac]) => `<g class="o-soz ${ac ? "" : "sus"}"><circle cx="50" cy="${ky}" r="7"/><path d="M70 ${ky}h16"/><text x="94" y="${ky + 6}">${m}</text></g>`).join(""));
+}
+/** Harita ayarı örneği: 3B bina, trafik rengi ve dönüş levhası; tema ile büyük yazı bütün uygulamayla birlikte değişir. */
+function haritaOrnek(a, trafik) {
+  const bina = a.bina3b ? BINA_3B : '<path class="o-bina" d="m262 128 40-6 20 14-46 8ZM310 152l50-6v26l-30 4ZM56 122h34l-8 14H48ZM0 118h38l-10 16H0Z"/>';
+  return ornek(`<path class="o-yesil" d="M0 150 84 132 44 200H0Z"/>${bina}<path class="o-yol" d="M60 200 164 40h32L300 200Z"/>${trafik && a.trafik ? '<defs><linearGradient id="trSol" x2="0" y2="1"><stop offset=".3" stop-color="#e8a13a"/><stop offset=".62" stop-color="#d3222a"/></linearGradient><linearGradient id="trSag" x2="0" y2="1"><stop offset=".34" stop-color="#e8a13a"/><stop offset=".6" stop-color="#2c9a63"/></linearGradient></defs><path class="o-tr" fill="url(#trSol)" d="M114 200 172 40h4L146 200Z"/><path class="o-tr" fill="url(#trSag)" d="M214 200 184 40h4L246 200Z"/>' : ""}<path class="o-cizgi" d="M180 200V40"/>`, '<span class="o-don levha"><svg viewBox="0 0 24 24"><path d="M6 21V12a3 3 0 0 1 3-3h9M13.5 4l5 5-5 5"/></svg><span><b>300 m</b>Barbaros Blv.</span></span>', "");
+}
+const BINA_3B = '<path class="o-bina" d="M272 78h38v62h-38ZM322 98h48v72h-48ZM56 80h34v50H56ZM-4 66h44v62H-4Z"/><path class="o-yan" d="m272 78-14 10v44l14 8ZM322 98l-16 12v48l16 12ZM90 80l13 9v34l-13 7ZM40 66l10 8v46l-10 8Z"/>';
 function surusOrnek(a) {
   const k = a.yon === "kuzey"; // Kuzey: harita düz, tam tepeden; gidiş yönü: eğik bakış (app.js KUZEY ile aynı)
-  const zemin = k ? '<path class="o-yesil" d="M0 0h118L0 128Z"/><path class="o-bina" d="m296 92 34 24-24 34-34-24ZM340 20l20 14v44l-44-31ZM150 0h52l-34 48-36-25ZM30 140l34 24-25 36H0v-17Z"/>' : '<path class="o-yesil" d="M0 150 84 132 44 200H0Z"/><path class="o-bina" d="M272 78h38v62h-38ZM322 98h48v72h-48ZM56 80h34v50H56ZM-4 66h44v62H-4Z"/><path class="o-yan" d="m272 78-14 10v44l14 8ZM322 98l-16 12v48l16 12ZM90 80l13 9v34l-13 7ZM40 66l10 8v46l-10 8Z"/>';
+  const zemin = k ? '<path class="o-yesil" d="M0 0h118L0 128Z"/><path class="o-bina" d="m296 92 34 24-24 34-34-24ZM340 20l20 14v44l-44-31ZM150 0h52l-34 48-36-25ZM30 140l34 24-25 36H0v-17Z"/>' : '<path class="o-yesil" d="M0 150 84 132 44 200H0Z"/>' + BINA_3B;
   const yol = k ? ["M97 220 250-20h84L181 220Z", "M139 220 292-20", "M146 220 299-20h24L170 220Z"] : ["M60 200 164 40h32L300 200Z", "M180 200V40", "M206 200 183.5 40h7L268 200Z"];
   return `<div class="ornek-k"><div class="ornek" aria-hidden="true"><svg class="${k ? "duz" : ""}" viewBox="0 0 360 200" preserveAspectRatio="xMidYMax slice">${zemin}<path class="o-yol" d="${yol[0]}"/><path class="o-cizgi" d="${yol[1]}"/><path class="o-rota" d="${yol[2]}"/></svg><span class="o-arac ${k ? "kuzey" : ""}" data-ornek-arac="${k ? "0,32.5,15.5" : "65,0,18"}"></span>`
     + (a.kamera ? '<span class="o-kam levha sehir"><svg viewBox="0 0 24 24"><path d="M3 7.5h11.5v7H3zM14.5 9.5 21 6.5v9l-6.5-3M8 14.5V20M5 20h6"/></svg>400 m</span>' : "")
@@ -111,20 +130,20 @@ function surusOrnek(a) {
 }
 /** b: { surum, onbellekMB, guncelleme, lisansAcik, wakeLock, sonSayisi } — çalışma anı bilgisi (uydurma yok: bilinmiyorsa null). */
 export function ayarGruplari(a, b) {
-  const sk = a.ses === "kapali";
+  const sk = a.ses === "kapali", arac = a.mod === "car";
   return {
-    rota: { ad: "Rota", g: "rota", oz: `${MOD_AD[a.mod]} · ${a.ucretli ? "ücretli yoldan kaçın · " : ""}${a.alt} rota`, ac: "",
-      ic: () => grup("Varsayılan", blok("Ulaşım", seg("mod", ["Araç", "Yürüyüş", "Bisiklet"], MODLAR.indexOf(a.mod), "Varsayılan ulaşım")))
-        + grup("Kaçın", satir({ bas: "Ücretli yol", son: salter("ucretli", a.ucretli, 0, "Ücretli yol") }) + satir({ bas: "Feribot", son: salter("feribot", a.feribot, 0, "Feribot") }))
-        + grup("Seçenekler", blok("Alternatif rota sayısı", seg("alt", ["1", "2", "3"], a.alt - 1, "Alternatif sayısı")))
+    rota: { ad: "Rota", g: "rota", oz: `${MOD_AD[a.mod]} · ${arac && a.ucretli ? "ücretli yoldan kaçın · " : ""}${a.alt} rota`, ac: "",
+      ic: () => rotaOrnek(a) + grup("Varsayılan", blok("Ulaşım", seg("mod", ["Araç", "Yürüyüş", "Bisiklet"], MODLAR.indexOf(a.mod), "Varsayılan ulaşım")))
+        + grup("Kaçın", satir({ bas: "Ücretli yol", alt: arac ? undefined : "Yalnız araçta", son: salter("ucretli", a.ucretli, !arac, "Ücretli yol"), dd: !arac }) + satir({ bas: "Feribot", alt: arac ? undefined : "Yalnız araçta", son: salter("feribot", a.feribot, !arac, "Feribot"), dd: !arac }))
+        + grup("Seçenekler", blok("Gösterilecek rota sayısı", seg("alt", ["1", "2", "3"], a.alt - 1, "Rota sayısı")))
         + grup("Yol maliyeti", satir({ bas: "Yakıt tüketimi", alt: "100 kilometrede kaç litre", g: "arac", buton: 1, son: `<span class="sayi">${a.yakitL ?? "Ekle"}</span>`, da: 'data-islem="yakitL"' })
           + satir({ bas: "Yakıt fiyatı", alt: "Litresi kaç TL", g: "arac", buton: 1, son: `<span class="sayi">${a.yakitTL ?? "Ekle"}</span>`, da: 'data-islem="yakitTL"' })) },
     ses: { ad: "Sesli yönlendirme", g: "ses", oz: sk ? "Kapalı" : `${a.ses === "uyari" ? "Yalnız uyarı" : "Açık"} · ses düzeyi ${a.duzey}`, ac: "",
-      ic: () => grup("Anons", blok("Sesli yönlendirme", seg("ses", ["Açık", ["Yalnız uyarı", "Uyarı"], "Kapalı"], SES.indexOf(a.ses), "Sesli yönlendirme"))
+      ic: () => sesOrnek(a) + grup("Anons", blok("Sesli yönlendirme", seg("ses", ["Açık", ["Yalnız uyarı", "Uyarı"], "Kapalı"], SES.indexOf(a.ses), "Sesli yönlendirme"), a.ses === "uyari" ? "Dönüş anı, çatal, yeni yol" : "")
         + blok("Ses düzeyi", `<div style="display:flex;align-items:center;gap:8px"><button class="sd duz" data-adim="duzey:-10" aria-label="Kıs" ${sk ? "disabled" : ""}>${g("eksi")}</button>${kay("duzey", "Ses düzeyi", a.duzey, 0, 100, sk)}<button class="sd duz" data-adim="duzey:10" aria-label="Aç" ${sk ? "disabled" : ""}>${g("arti")}</button></div>`, sk ? "–" : a.duzey))
         + grup("Ses", sesGrubu(a, b, sk)) },
     harita: { ad: "Harita", g: "harita", oz: `${TEMA_AD[a.tema]} tema · 3B bina ${a.bina3b ? "açık" : "kapalı"}`, ac: "",
-      ic: () => grup("Görünüm", blok("Tema", seg("tema", ["Otomatik", "Açık", "Koyu"], TEMALAR.indexOf(a.tema), "Tema"), "Otomatik: gün batınca koyu") + satir({ bas: "3B bina", son: salter("bina3b", a.bina3b, 0, "3B bina") }) + satir({ bas: "Büyük yazı", son: salter("buyukYazi", a.buyukYazi, 0, "Büyük yazı") })
+      ic: () => haritaOrnek(a, b.trafikVar) + grup("Görünüm", blok("Tema", seg("tema", ["Otomatik", "Açık", "Koyu"], TEMALAR.indexOf(a.tema), "Tema"), "Otomatik: gün batınca koyu") + satir({ bas: "3B bina", son: salter("bina3b", a.bina3b, 0, "3B bina") }) + satir({ bas: "Büyük yazı", son: salter("buyukYazi", a.buyukYazi, 0, "Büyük yazı") })
         + (b.trafikVar ? satir({ bas: "Trafik katmanı", alt: "Yollarda anlık yoğunluk (renkli çizgi)", son: salter("trafik", a.trafik, 0, "Trafik katmanı") }) : "")) },
     arac: { ad: "Aracın", g: "arac", oz: [ARACLAR.find((x) => x[0] === a.arac)?.[1] ?? "Sedan", a.arac === "taksi" ? "" : (RENKLER.find((x) => x[0] === a.aracRenk) ?? RENKLER[0])[1].toLocaleLowerCase("tr-TR")].filter(Boolean).join(", "), ac: "",
       ic: () => `<div class="arac-izgara" role="radiogroup" aria-label="Araç">${ARACLAR.map(([k, ad]) => `<button role="radio" data-arac="${k}" aria-checked="${k === a.arac}"><canvas width="240" height="150" aria-hidden="true"></canvas><span>${ad}</span></button>`).join("")}</div>`

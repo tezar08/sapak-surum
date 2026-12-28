@@ -5,6 +5,12 @@
   try { t = new URLSearchParams(location.search).get("tema") || localStorage.getItem("sapak.temaSon"); } catch (e) { /* depo kapalı */ }
   if (t !== "acik" && t !== "koyu") t = matchMedia("(prefers-color-scheme: dark)").matches ? "koyu" : "acik";
   document.documentElement.dataset.tema = t;
+  // İlk açılışta (önbellek henüz yokken) bağlantı kopup stil ya da kod dosyası gelmezse sayfa çıplak kalıyordu: en çok 3 kez baştan açılır.
+  addEventListener("error", function (e) {
+    var l = e.target; if (!l || !(l.tagName === "SCRIPT" || (l.tagName === "LINK" && l.rel === "stylesheet"))) return;
+    try { var n = +sessionStorage.getItem("sapak.acilis") || 0; if (n > 2) return; sessionStorage.setItem("sapak.acilis", n + 1); } catch (h) { return; }
+    setTimeout(function () { location.reload(); }, 300 * Math.pow(3, n));
+  }, true);
   // Eski kurulum (start_url'de k=2 yok) iPhone'da saydam saat çubuğuyla açılır: web alanı ekrandan saat çubuğu kadar kısadır ve hiçbir öğe alttaki şeride ulaşamaz.
   // Şerit sayfa rengine boyanır, alt güvenli pay iki kez verilmez. Silinip yeniden eklenen kurulumda boşluk hiç oluşmaz.
   if (navigator.standalone && !/[?&]k=2(&|$)/.test(location.search)) {

@@ -1,5 +1,31 @@
 [
  {
+  "surum": "1.2.3",
+  "tarih": "2026-12-28",
+  "baslik": "Ayarlar artık gösteriyor",
+  "simge": "harita",
+  "maddeler": [
+   {
+    "metin": "Rota ayarında örnek",
+    "satir": "Kaç yol çıkar, nelerden kaçınır, görürsün",
+    "simge": "rota",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Ses ayarında örnek",
+    "satir": "Hangi cümlenin okunacağı yolda yazar",
+    "simge": "ses",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Harita ayarında örnek",
+    "satir": "Bina, trafik ve yazı boyu hemen görünür",
+    "simge": "harita",
+    "ton": "yeni"
+   }
+  ]
+ },
+ {
   "surum": "1.2.2",
   "tarih": "2026-12-28",
   "baslik": "Yerlerin tek levhada",
