@@ -8,9 +8,9 @@ import { Akis, bakisSapmasi, egim } from "./akis.js";
 import { binaSaydam, yolKur } from "./yolcizim.js";
 import { AracIsaret, ARACLAR, RENKLER, kucukCiz } from "./arac.js";
 import { YolGorunum, yolSil } from "./yolgor.js";
-import { levhaOku, adYaz } from "./levha.js";
+import { kisalt, levhaOku, adYaz } from "./levha.js";
 import { ARAC_URL, ISPARK_URL } from "./ayar.js";
-import { anaYol, rotaSeridi, nedenMetni, cizgiVeri, cokCizgiVeri, kullaniciJesti, kumulatif, noktaIndeksi, gecerliSinir, asimMi, uyariZamani, ZAYIF_KONUM_M, metrePiksel0, geceMi, manevraMetni, konumdanHiz, rotaSatirlari, farkMetni, yolMaliyeti, ayarSayi, cikisZamani, departAtYaz } from "./mantik.js";
+import { yogunCizgi, anaYol, rotaSeridi, nedenMetni, cizgiVeri, cokCizgiVeri, kullaniciJesti, kumulatif, noktaIndeksi, gecerliSinir, asimMi, uyariZamani, ZAYIF_KONUM_M, metrePiksel0, geceMi, manevraMetni, konumdanHiz, rotaSatirlari, farkMetni, yolMaliyeti, ayarSayi, cikisZamani, departAtYaz } from "./mantik.js";
 import { rotaHavasi, havaMetni, HAVA_AD } from "./hava.js"; import { cikisSaatleri, enIyiCikis, havaliSure } from "./sure.js";
 import { rotalariCoz } from "./tomtom.js";
 import { aramaKur } from "./araekran.js";
@@ -105,7 +105,12 @@ izleme.katman = (id) => harita.getLayoutProperty(id, "visibility") ?? "visible";
 /** Rotanın ucu: varılacak yer iğnesi (rota seçimi ve sürüş). */
 let uc = null;
 function ucYaz(p) { uc?.remove(); uc = null; if (!p) return; const el = document.createElement("div"); el.className = "uc"; uc = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([p[1], p[0]]).addTo(harita); }
-function rotaYaz(nokta) { ucYaz(nokta?.at(-1)); izleme.rotaIlk = nokta?.[0] ?? null; const v = cizgiVeri(nokta); izleme.rotaOge = v.features.length; harita.getSource("rota")?.setData(v); }
+let yogunR = null; // sürüşte taze sorulan rotanın trafiği: { rota, r, basM }
+/** Trafik yoğunluğu rota çizgisinin üstünde renkle: yavaş turuncu, sıkışık kırmızı, çok sıkışık koyu kırmızı (seçili olmayan yollarda soluk). */
+const yogunVeri = (m) => yogunCizgi(aktifMod !== "car" || !rota ? [] : [...(mod === "surus" ? [] : liste.filter((r) => r !== rota).map((r) => ({ r, alt: true }))), yogunR?.rota === rota ? { r: yogunR.r, m: m - yogunR.basM } : { r: rota, m }], mesafe);
+const yogunYaz = (m = 0) => harita.getSource("yogun")?.setData(yogunVeri(m));
+izleme.yogunluk = () => { const o = harita.querySourceFeatures("yogun"), d = (a) => [...new Set(o.filter((f) => f.properties.alt === a).map((f) => f.properties.d))].sort(); return { ana: d(false), alt: d(true), katman: ["rota-yogun", "alt-yogun"].every((k) => harita.getLayer(k) && izleme.katman(k) === "visible") }; }; // test: haritadaki trafik renkleri
+function rotaYaz(nokta, m = 0) { yogunYaz(m); ucYaz(nokta?.at(-1)); izleme.rotaIlk = nokta?.[0] ?? null; const v = cizgiVeri(nokta); izleme.rotaOge = v.features.length; harita.getSource("rota")?.setData(v); }
 const altYaz = () => harita.getSource("alt")?.setData(cokCizgiVeri(liste.filter((r) => r !== rota).map((r) => r.nokta)));
 const nokta = ([la, lo]) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [lo, la] } });
 // Çizgi genişlikleri zoom ile üstel ölçeklenir (DETAY mikro: z12 0,6 · z16 1 · z19 1,6).
@@ -132,6 +137,10 @@ function katmanlar() {
   ekle({ id: "rota-hale", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota-golge"), "line-width": genis(22), "line-opacity": 0.35, "line-blur": 8 } });
   ekle({ id: "rota-kenar", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota-kenar"), "line-width": genis(16) } });
   ekle({ id: "rota", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota"), "line-width": genis(10) } });
+  harita.addSource("yogun", { type: "geojson", data: yogunVeri(izleme.ani?.ilerlemeM && mod === "surus" ? izleme.ani.ilerlemeM : 0) });
+  const yogunRenk = { "line-color": ["match", ["get", "d"], 1, renk("--yavas"), 2, renk("--yogun"), renk("--tikali")] };
+  ekle({ id: "alt-yogun", type: "line", source: "yogun", filter: ["get", "alt"], layout: cizgi, paint: { ...yogunRenk, "line-width": genis(5.5), "line-opacity": 0.6 } });
+  ekle({ id: "rota-yogun", type: "line", source: "yogun", filter: ["!", ["get", "alt"]], layout: { ...cizgi, "line-sort-key": ["get", "d"] }, paint: { ...yogunRenk, "line-width": genis(10) } });
   ekle({ id: "rota-orta", type: "line", source: "rota", layout: { "line-cap": "butt", "line-join": "round" }, paint: { "line-color": renk("--puck-kenar"), "line-width": 1.6, "line-dasharray": [3, 3] } });
   ekle({ id: "rota-serit", type: "line", source: "rota", layout: cizgi, paint: { "line-color": renk("--p-rota"), "line-width": 6, "line-opacity": 0.18 } });
   ekle({ id: "rota-nokta", type: "symbol", source: "rota", layout: { ...sembol, "icon-image": "yaya-nokta" } });
@@ -183,12 +192,15 @@ harita.on("style.load", async () => {
   yolGor.gorunum();
 });
 harita.on("load", () => { izleme.haritaHazir = true; setTimeout(() => arama.hazirla(), 2500); sigdir(); parkCiz(); });
+const yatay = matchMedia("(max-height:500px) and (orientation:landscape)");
+yatay.addEventListener?.("change", () => { if (mod === "rotalar") requestAnimationFrame(() => sigdir()); });
 function sigdir(sure = 0) {
   if (!rota) return;
   const b = new maplibregl.LngLatBounds(); (mod === "rotalar" && liste.length ? liste : [rota]).forEach((r) => r.nokta.forEach(([la, lo]) => b.extend([lo, la]))); // seçim ekranında alternatifler de kadrajda
   if (!sure) { harita.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); // takip kamerasının üst payı genel bakışa taşınmasın
     const H = harita.getContainer().clientHeight, ust = guvenliUst();
-    harita.fitBounds(b, { padding: { top: ust + 56, bottom: Math.min(sayfaBoyu() + 24, H - ust - 140), left: 40, right: 40 }, bearing: 0, pitch: 0, duration: 0 }); return; }
+    const yan = yatay.matches && mod === "rotalar" ? $("sayfa").offsetWidth : 0; // yatayda rota paneli solda durur
+    harita.fitBounds(b, { padding: { top: ust + 56, bottom: yan ? 24 : Math.min(sayfaBoyu() + 24, H - ust - 140), left: yan + 40, right: 40 }, bearing: 0, pitch: 0, duration: 0 }); return; }
   // Sürüşte genel bakış (MOTION §3). fitBounds haritanın o anki takip payını kadraj payına EKLER (iki kat pay: rota sığmaz); kadraj payı yokken hesaplanır, pay sıfırlanarak animasyon yapılır.
   const pb = $("surusCubuk").offsetHeight + 64 /* Odakla düğmesi rotanın ucunu örtmesin */, once = harita.getPadding(), sifir = { top: 0, bottom: 0, left: 0, right: 0 };
   harita.setPadding(sifir); const kam = harita.cameraForBounds(b, { padding: { top: $("levha").getBoundingClientRect().bottom + 24, bottom: pb + 24, left: 48, right: 48 }, bearing: 0, pitch: 0 }); harita.setPadding(once);
@@ -198,13 +210,13 @@ function sigdir(sure = 0) {
 function yuruyusCizgisi() {
   if (!harita.getLayer("rota")) return;
   const m = aktifMod, y = m === "pedestrian", b = m === "bicycle", g = (acik) => (acik ? "visible" : "none");
-  const gorun = { "rota-hale": !y && !b, "rota-kenar": !y, "rota": !y, "rota-orta": b, "rota-serit": y, "rota-nokta": y, "alt-kenar": !y, "alt": !y, "alt-nokta": y };
+  const gorun = { "rota-hale": !y && !b, "rota-kenar": !y, "rota": !y, "rota-orta": b, "rota-serit": y, "rota-nokta": y, "rota-yogun": !y && !b, "alt-yogun": !y && !b, "alt-kenar": !y, "alt": !y, "alt-nokta": y };
   for (const [id, a] of Object.entries(gorun)) harita.setLayoutProperty(id, "visibility", g(a));
   harita.setPaintProperty("rota-kenar", "line-width", genis(b ? 12 : 16));
   harita.setPaintProperty("rota", "line-width", genis(b ? 8 : 10));
 }
 // Varışta kalan rota soluklaşır (0,25); yeni sürüşte ve Bitir'de geri gelir.
-const rotaSoluk = (s) => ["rota", "rota-kenar"].forEach((id) => harita.getLayer(id) && harita.setPaintProperty(id, "line-opacity", s ? 0.25 : 1));
+const rotaSoluk = (s) => ["rota", "rota-kenar", "rota-yogun"].forEach((id) => harita.getLayer(id) && harita.setPaintProperty(id, "line-opacity", s ? 0.25 : 1));
 const altOpaklik = (o) => { harita.getLayer("alt") && [["alt-kenar", "line-opacity"], ["alt", "line-opacity"], ["alt-nokta", "icon-opacity"]].forEach(([id, p]) => harita.setPaintProperty(id, p, o)); };
 
 // --- Rota seçimi: süre balonları (haritada), alt sayfa ---
@@ -218,13 +230,15 @@ const MOD_SIMGE = { car: '<svg width="22" height="18" viewBox="0 0 24 20" class=
 const BALON_ADAY = [0.5, 0.3, 0.7, 0.2, 0.8, 0.4, 0.6, 0.1, 0.9]; // ana 0,5'ten, alternatifler kendi sırasıyla kayar
 // Balonlar üst üste binmez: ana önce yerleşir, her alternatif rotası boyunca çakışmayan ilk adaya kayar; hiçbiri uymazsa gizlenir.
 function balonlariYerlestir() {
+  const yogun = (balonlar.find((o) => o.ana)?.r.trafik ?? []).filter((t) => t.duzey >= 1).flatMap((t) => { const r = rota, k = (r.kum ??= kumulatif(r.nokta, mesafe)), a = k[t.bas], z = k[Math.min(t.son, k.length - 1)]; return Array.from({ length: 9 }, (_, i) => { const [la, lo] = rotadaKes(r.nokta, a + ((z - a) * i) / 8).nokta; return harita.project([lo, la]); }); });
   const uclar = balonlar.length ? [balonlar[0].r.nokta[0], balonlar[0].r.nokta.at(-1)].map(([la, lo]) => harita.project([lo, la])) : [], dolu = uclar.map((q) => ({ x1: q.x - 24, x2: q.x + 24, y1: q.y - 24, y2: q.y + 24 })); // başlangıç ve hedef işareti örtülmez
   [...balonlar].sort((x, y) => (y.ana ? 1 : 0) - (x.ana ? 1 : 0)).forEach((o, i) => {
     const w = o.b.offsetWidth + 8, h = o.b.offsetHeight + 16; // ok ucu + marj
-    const adaylar = o.ana ? [0.5, ...BALON_ADAY] : [BALON_ADAY[(i % 3) + 1], ...BALON_ADAY];
-    for (const f of adaylar) {
-      const p = rotadaKes(o.r.nokta, uzunluk(o.r.nokta) * f).nokta, xy = harita.project([p[1], p[0]]);
-      const k = { x1: xy.x - w / 2, x2: xy.x + w / 2, y1: xy.y - 8 - h, y2: xy.y };
+    const adaylar = (o.ana ? BALON_ADAY : [BALON_ADAY[(i % 3) + 1], ...BALON_ADAY]).map((f) => {
+      const p = rotadaKes(o.r.nokta, uzunluk(o.r.nokta) * f).nokta, xy = harita.project([p[1], p[0]]), k = { x1: xy.x - w / 2, x2: xy.x + w / 2, y1: xy.y - 8 - h, y2: xy.y };
+      return { p, k, ort: yogun.filter((q) => q.x > k.x1 && q.x < k.x2 && q.y > k.y1 && q.y < k.y2).length };
+    }).sort((x, y) => x.ort - y.ort); // trafik rengini en az örten yer önce
+    for (const { p, k } of adaylar) {
       if (dolu.some((d) => k.x1 < d.x2 && d.x1 < k.x2 && k.y1 < d.y2 && d.y1 < k.y2)) continue;
       dolu.push(k); o.m.setLngLat([p[1], p[0]]); o.sarmal.hidden = false; return;
     }
@@ -255,6 +269,8 @@ const CIP = { hizli: '<span class="ce hizli">En hızlı</span>', kisa: '<span cl
   feribot: '<span class="ce feribot"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M3 15c3 0 3-2.5 6-2.5s3 2.5 6 2.5 3-2.5 6-2.5M3 20c3 0 3-2.5 6-2.5s3 2.5 6 2.5 3-2.5 6-2.5M8 11V5h8v6"/></svg><span class="yz">Feribot</span></span>' };
 /** Alt sayfa: en çok 3 rota satırı (süre, varış, km, fark, çipler, yol). Tek rota = tek satır, sahte alternatif yok. Seçim: aria-checked (rotaPaneliYaz). */
 let satirVeri = [];
+/** "Yoğun: Uzun Sokak Adı +23 dk": yer sığmazsa ad kısalır, dakika hep görünür. */
+const nedenYaz = (k, t) => { const [, a, b] = /^(.*?)( \+\d+ dk)?$/.exec(t); k.firstElementChild.textContent = a; k.lastElementChild.textContent = b ?? ""; };
 function satirlariKur() {
   const k = $("rListe"); k.classList.remove("yuk"); k.removeAttribute("aria-busy");
   satirVeri = rotaSatirlari(liste);
@@ -264,16 +280,18 @@ function satirlariKur() {
     b.className = "satir"; b.role = "radio"; b.dataset.rota = i;
     const no = anaYol(liste[i]), sr = rotaSeridi(liste[i], kumulatif(liste[i].nokta, mesafe)), yuz = (x) => (x * 100).toFixed(1) + "%", tl = aktifMod === "car" ? yolMaliyeti(s.mesafeM, ayar.yakitL, ayar.yakitTL) : null; // maliyet yalnız araç modunda, iki ayar doluysa
     b.dataset.yol = no[0] === "O" ? "otoyol" : no ? "devlet" : "sehir";
-    b.innerHTML = `<b class="sure tab"></b><span class="ust1"><span class="ad tek"></span>${no ? `<span class="no ${no[0] === "O" ? "o" : ""}">${no}</span>` : ""}<span class="etiketler"></span><span class="km tab"></span></span><span class="yolserit" aria-hidden="true" style="width:${yuz(s.sureS / Math.max(...satirVeri.map((x) => x.sureS)))}">${sr.donus.slice(0, 12).map((x) => `<i class="cen" style="left:${yuz(x)}"></i>`).join("")}${sr.yogun.map(([x, y]) => `<i class="yog" style="left:${yuz(x)};width:${yuz(Math.max(0.03, y - x))}"></i>`).join("")}</span><span class="alt1"><span class="neden tek"></span><span class="vr tab"></span></span>`;
+    b.innerHTML = `<b class="sure tab"></b><span class="ust1"><span class="ad tek"></span>${no ? `<span class="no ${no[0] === "O" ? "o" : ""}">${no}</span>` : ""}<span class="etiketler"></span><span class="km tab"></span></span><span class="yolserit" aria-hidden="true" style="width:${yuz(s.sureS / Math.max(...satirVeri.map((x) => x.sureS)))}">${sr.yogun.map(([x, y, z]) => `<i class="yog d${Math.min(3, z)}" style="left:${yuz(x)};width:${yuz(Math.max(0.03, y - x))}"></i>`).join("")}</span><span class="alt1"><span class="neden"><span class="tek"></span><span></span></span><span class="vr tab"></span></span>`;
     const neden = aktifMod === "car" ? nedenMetni(sr.neden) : "";
-    b.querySelector("b").textContent = sureYazi(s.sureS); b.querySelector(".ad").textContent = s.yol.replace(/ üzerinden$/, "") || no || (i ? "Diğer yol" : "Önerilen yol"); b.querySelector(".vr").textContent = `${varis} varış`; b.querySelector(".neden").textContent = neden;
+    b.querySelector("b").textContent = sureYazi(s.sureS).replace(/(\d+) sa (\d+) dk/, "$1\u00a0sa $2\u00a0dk"); b.querySelector(".ad").textContent = s.yol.replace(/ üzerinden$/, "") || no || (i ? "Diğer yol" : "Önerilen yol"); b.querySelector(".vr").textContent = `${varis} varış`; nedenYaz(b.querySelector(".neden"), neden);
     b.querySelector(".km").textContent = kmYazi(s.mesafeM) + (tl != null ? ` · ${tl} TL` : ""); b.title = s.yol;
     b.setAttribute("aria-label", [sureYazi(s.sureS), kmYazi(s.mesafeM), varis + " varış", fark, neden, ...s.cipler.map((c) => ({ hizli: "en hızlı", kisa: "daha kısa", ucretli: "ücretli yol", feribot: "feribot" })[c]), s.yol].filter(Boolean).join(", "));
     const kutu = document.createElement("div"); kutu.className = "rsat"; kutu.append(b);
     return kutu;
   }));
-  liste.forEach(havaYaz);
+  liste.forEach(havaYaz); adSigdir();
 }
+/** Yol adı sığmıyorsa "Caddesi" → "Cd." gibi kısalır. */
+const adSigdir = () => document.querySelectorAll("#rListe .ad").forEach((a) => { if (a.scrollWidth > a.clientWidth) a.textContent = kisalt(a.textContent); });
 /** Satırda en çok bir etiket: hava, ücretli yol, feribot (bu sırayla); en hızlı ve daha kısa şeridin boyundan okunur. Hava yoksa ya da henüz sorulmadıysa sıradaki. */
 const ETIKET_SIRA = ["ucretli", "feribot"], HAVA_SIMGE = '<svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4.5 4.5 0 1 1 1.2-8.8A5.5 5.5 0 0 1 18.8 8 3.5 3.5 0 0 1 18 15M9 18l-1 2.5M13 18l-1 2.5M17 18l-1 2.5"/></svg>';
 function havaYaz(r, i) {
@@ -282,7 +300,7 @@ function havaYaz(r, i) {
   const ad = havaMetni(r.hava).split(" · ")[0], c = document.createElement("span");
   c.className = "ce hava"; c.title = havaMetni(r.hava); c.setAttribute("aria-label", c.title);
   c.innerHTML = HAVA_SIMGE; k.replaceChildren(c);
-  const n = k.closest(".satir").querySelector(".neden"); if (n.textContent === "Yol açık" || !n.textContent) n.textContent = r.hava.yer ? `${ad}: ${r.hava.yer}` : ad; // yoğunluk varsa o öndedir, yağış simgede kalır
+  const n = k.closest(".satir").querySelector(".neden"); if (n.textContent === "Yol açık" || !n.textContent) nedenYaz(n, r.hava.yer ? `${ad}: ${r.hava.yer}` : ad); // yoğunluk varsa o öndedir, yağış simgede kalır
 }
 async function havaYukle(r) {
   if (r.hava !== undefined) return;
@@ -529,7 +547,7 @@ async function hizliBak(a, lat, lon, tMs) {
   hizliMs = tMs; const bu = rota, tahminS = kalanSure(rota, a.ilerlemeM, toplamM) * tazeOran, kalan = rota.nokta.slice(noktaIndeksi(kumulatif(rota.nokta, mesafe), a.ilerlemeM));
   try {
     const taze = rotalariCoz(await aracGet("/route", { ...rotaSorgu([lat, lon], hedef), maxAlternatives: 2 })), ayni = ayniYol(taze, kalan), o = hizliYol(taze, kalan);
-    if (ayni && rota === bu && surus && !varildi && !yenidenBekliyor && tahminS > 0) tazeOran *= ayni.sureS / tahminS; // yoldayken trafik değişti: varış saati taze süreye çekilir
+    if (ayni && rota === bu && surus && !varildi && !yenidenBekliyor && tahminS > 0) { tazeOran *= ayni.sureS / tahminS; yogunR = { rota, r: ayni, basM }; } // yoldayken trafik değişti: varış saati ve yoldaki renkler tazelenir
     if (!o || rota !== bu || !surus || varildi || yenidenBekliyor) return;
     hizliSonM = basM + o.ayrimM - HIZLI.payM; if (!((izleme.ani?.ilerlemeM ?? 0) < hizliSonM)) return; // ayrım noktası geçildi ya da çok yakın: öneri geç kaldı
     hizliRota = o.rota; const no = anaYol(o.rota); $("hizliOneri").dataset.yol = no[0] === "O" ? "otoyol" : no ? "devlet" : "sehir";
@@ -645,7 +663,7 @@ function goster(a, gercek = null) {
   kameraYaz(a.sapti ? NaN : a.ilerlemeM);
   rozetYaz(gecerliSinir(rota.sinirlar, noktaIndeksi(sinirKum, a.ilerlemeM)), izleme.hizKmh ?? NaN);
   const k = rotadaKes(rota.nokta, a.ilerlemeM); // geçilmiş rota kırpılır (Android G-logo-sapak)
-  if (!yolGor.son || !izleme.takip) rotaYaz(k.kalan); // yol yüzeyi varken çizgi yalnız uzaktan bakışta görünür
+  if (!yolGor.son || !izleme.takip) rotaYaz(k.kalan, a.ilerlemeM); // yol yüzeyi varken çizgi yalnız uzaktan bakışta görünür
   sonKonum = isaretKonumu(a.sapti, k.nokta, gercek); kalanM = a.manevraKalanM; sapakM = a.sapti ? NaN : a.ilerlemeM + kalanM; binaSaydam(harita, kalanM < 300); const simdiT = performance.now();
   if (a.sapti && gercek) akis.disari(gercek, sonHiz >= GOLGE_MIN_HIZ ? gpsYon : NaN, sonHiz * hizKat, simdiT); else akis.ornek(a.ilerlemeM, sonHiz * hizKat, simdiT); // sapmışken işaret ve kamera gerçek konumda
   yolGor.iste(a.ilerlemeM); payOlc(); if (!kareNo) kare();

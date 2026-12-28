@@ -8,6 +8,21 @@ export const kullaniciJesti = (e) => !!(e && e.originalEvent);
 /** Birden çok rota çizgisi (gri alternatifler). Boş/kısa listeler atlanır. */
 export const cokCizgiVeri = (listeler) => ({ type: "FeatureCollection", features: listeler.filter((n) => n && n.length >= 2).map((n) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: n.map(([la, lo]) => [lo, la]) } })) });
 
+/** Rota üstündeki yoğunluk: [{ r, m, alt }] (r = trafik bölümleri olan rota, m = geçilmiş metre) → düzeyli çizgiler. Geçilen kısım kesilir. */
+export function yogunCizgi(liste, mesafe) {
+  const f = [];
+  for (const { r, m = 0, alt = false } of liste) {
+    if (!r?.trafik?.length) continue; const n = r.nokta, kum = (r.kum ??= kumulatif(n, mesafe));
+    for (const t of r.trafik) {
+      const son = Math.min(t.son, n.length - 1); if (!(t.duzey >= 1) || kum[son] <= m || t.bas >= son) continue; let i = t.bas; const c = [];
+      if (kum[i] < m) { while (kum[i + 1] <= m) i++; const o = (m - kum[i]) / (kum[i + 1] - kum[i]); c.push([n[i][1] + (n[i + 1][1] - n[i][1]) * o, n[i][0] + (n[i + 1][0] - n[i][0]) * o]); i++; }
+      for (; i <= son; i++) c.push([n[i][1], n[i][0]]);
+      f.push({ type: "Feature", properties: { d: Math.min(3, t.duzey), alt }, geometry: { type: "LineString", coordinates: c } });
+    }
+  }
+  return { type: "FeatureCollection", features: f };
+}
+
 // --- Hız sınırı (TomTom SPEED_LIMIT bölümleri, rota nokta indeksine göre) ---
 export const SINIR_UYARI_MS = 30000; // sesli uyarı en çok 30 sn'de bir
 /** Rotanın nokta dizisine göre kümülatif mesafe (m): kum[i] = i. noktaya kadar. */
@@ -73,22 +88,21 @@ export function rotaSatirlari(liste) {
   }));
 }
 
-const DONUS = (m) => m.tur === "sag" || m.tur === "sol" || m.ok === "kavsak" || m.ok === "uturn";
 /** Rotanın en uzun gidilen numaralı yolu ("O-3"); hiçbiri rotanın beşte birini tutmuyorsa boş. */
 export function anaYol(r) {
   const top = new Map(); (r.manevralar ?? []).forEach((m, i, a) => { if (m.yolNo) top.set(m.yolNo, (top.get(m.yolNo) ?? 0) + Math.max(0, (a[i + 1]?.mesafeM ?? r.mesafeM) - m.mesafeM)); });
   const [no, m] = [...top].sort((a, b) => b[1] - a[1])[0] ?? []; return m >= r.mesafeM / 5 ? no : "";
 }
-/** Rota satırındaki yol şeridi: { yogun: [[bas, son, düzey]], donus: [yer] } (yerler rota boyunun 0..1 oranı) ve tek neden: { tur: acik | yogun | calisma | kapali, dk, sokak }. kum: rota noktalarının birikimli metresi. */
+/** Rota satırındaki yol şeridi: { yogun: [[bas, son, düzey]] } (yerler rota boyunun 0..1 oranı) ve tek neden: { tur: acik | yavas | yogun | calisma | kapali, dk, sokak }. kum: rota noktalarının birikimli metresi. */
 export function rotaSeridi(r, kum) {
   const boy = kum.at(-1) || 1, yer = (i) => Math.min(1, (kum[Math.min(i, kum.length - 1)] ?? 0) / boy), olay = r.trafik ?? [];
-  const yogun = olay.filter((t) => t.duzey >= 2).map((t) => [yer(t.bas), yer(t.son), t.duzey]), donus = (r.manevralar ?? []).filter(DONUS).map((m) => Math.min(1, m.mesafeM / (r.mesafeM || 1)));
+  const yogun = olay.filter((t) => t.duzey >= 1).map((t) => [yer(t.bas), yer(t.son), t.duzey]);
   const onem = (t) => (t?.tur === "ROAD_CLOSURE" ? 2 : t?.tur === "ROAD_WORK" && !olay.some((o) => o.sn >= 120) ? 1 : 0), en = olay.reduce((a, t) => (onem(t) - onem(a) || t.sn - (a?.sn ?? -1)) > 0 ? t : a, null), dk = Math.round((en?.sn ?? 0) / 60);
-  if (!en || (!/^ROAD_/.test(en.tur) && dk < 2)) return { yogun, donus, neden: { tur: r.gecikmeS >= 180 || yogun.length ? "yogun" : "acik", dk: Math.round((r.gecikmeS ?? 0) / 60), sokak: "" } };
+  if (!en || (!/^ROAD_/.test(en.tur) && dk < 2)) return { yogun, neden: { tur: r.gecikmeS >= 180 || yogun.some((y) => y[2] >= 2) ? "yogun" : yogun.length ? "yavas" : "acik", dk: Math.round((r.gecikmeS ?? 0) / 60), sokak: "" } };
   const m0 = kum[Math.min(en.bas, kum.length - 1)] ?? 0, sokak = (r.manevralar ?? []).findLast((m) => m.sokak && m.mesafeM <= m0 + 30)?.sokak ?? "";
-  return { yogun, donus, neden: { tur: { ROAD_CLOSURE: "kapali", ROAD_WORK: "calisma" }[en.tur] ?? "yogun", dk, sokak } };
+  return { yogun, neden: { tur: { ROAD_CLOSURE: "kapali", ROAD_WORK: "calisma" }[en.tur] ?? "yogun", dk, sokak } };
 }
-export const nedenMetni = ({ tur, dk, sokak }) => (tur === "acik" ? "Yol açık" : [{ yogun: "Yoğun", calisma: "Yol çalışması", kapali: "Kapalı yol" }[tur], sokak].filter(Boolean).join(": ") + (dk >= 1 ? ` +${dk} dk` : ""));
+export const nedenMetni = ({ tur, dk, sokak }) => (tur === "acik" ? "Yol açık" : tur === "yavas" ? "Yer yer yavaş" : [{ yogun: "Yoğun", calisma: "Yol çalışması", kapali: "Kapalı yol" }[tur], sokak].filter(Boolean).join(": ") + (dk >= 1 ? ` +${dk} dk` : ""));
 
 /** Yol maliyeti (TL): km × tüketim/100 × fiyat, tam sayıya yuvarlanır. Tüketim ya da fiyat boş/geçersizse null (gösterme). */
 export const yolMaliyeti = (mesafeM, litre100, fiyat) => (litre100 > 0 && fiyat > 0 && mesafeM > 0 ? Math.round((mesafeM / 1000) * (litre100 / 100) * fiyat) : null);

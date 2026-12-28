@@ -42,4 +42,4 @@ export function yolYaz(m, y) {
   for (const id of ["zemin-kenar", "zemin-yol"]) if (m.getLayer(id)) m.setFilter(id, zeminSuz(!!y?.ayrinti));
 }
 /** Yüzey varken rota çizgisi yalnız uzaktan bakışta (genel görünüm) çizilir. */
-export function rotaCizgisi(m, yuzeyVar) { for (const id of ["alt-kenar", "alt", "alt-nokta", "rota-hale", "rota-kenar", "rota", "rota-orta", "rota-serit", "rota-nokta", "trafik"]) if (m.getLayer(id)) m.setLayerZoomRange(id, 0, yuzeyVar ? YUZEY_Z : 24); }
+export function rotaCizgisi(m, yuzeyVar) { for (const id of ["alt-kenar", "alt", "alt-nokta", "rota-hale", "rota-kenar", "rota", "rota-yogun", "alt-yogun", "rota-orta", "rota-serit", "rota-nokta", "trafik"]) if (m.getLayer(id)) m.setLayerZoomRange(id, 0, yuzeyVar ? YUZEY_Z : 24); }

@@ -1,6 +1,6 @@
 // Yol süresi motoru: TomTom'un canlı, her zamanki ve boş yol sürelerinden tek tahmin; çıkış saati planı. Saf (DOM/ağ yok): test/sure.test.mjs.
-/** Sıkışıkta TomTom süresi kısa kalıyor: gerçek fark, trafiğin eklediği sürenin bu payı kadar (kıyas: test/trafik-kiyas.mjs, 2026-12-28 akşamı İstanbul). */
-export const SIKISIK_PAY = 0.4;
+/** Sıkışıkta TomTom süresi İstanbul'da oranla kısa kalıyor (kıyas: test/trafik-kiyas.mjs, 2026-12-28 17:09-18:33, beş ölçüm: ortalama %14 kısa, yoldan yola %0-26; pay bilerek ortalamanın altında). Yol boşaldıkça pay sıfıra iner; boş yolun %40 üstünde tam uygulanır. */
+export const SIKISIK_PAY = 0.12, TAM_SIKISIK = 0.4;
 // Okul ve işlerin kapalı olduğu günler: "her zamanki yoğunluk" geçerli değildir. shortcut: dinî bayramlar 2027 sonuna kadar yazılı, 2028'den önce eklenir.
 const SABIT_TATIL = new Set(["01-01", "04-23", "05-01", "05-19", "07-15", "08-30", "10-29"]);
 const BAYRAM = [["2027-03-09", "2027-03-11"], ["2027-05-16", "2027-05-19"]];
@@ -11,8 +11,8 @@ export const tatilMi = (ms) => { const g = gunu(ms); return SABIT_TATIL.has(g.sl
 export function sureTahmini(s, simdi = Date.now()) {
   const canli = Math.trunc(s?.travelTimeInSeconds) || 0, bos = s?.noTrafficTravelTimeInSeconds, her = s?.historicTrafficTravelTimeInSeconds;
   if (!(bos > 0) || !(her > 0) || !canli) return { sureS: canli, gecikmeS: Math.trunc(s?.trafficDelayInSeconds) || 0 };
-  const taban = tatilMi(Date.parse(s.departureTime) || simdi) ? canli : Math.max(canli, her), fazla = Math.max(0, taban - bos);
-  return { sureS: Math.round(taban + fazla * SIKISIK_PAY), gecikmeS: Math.round(fazla * (1 + SIKISIK_PAY)) };
+  const taban = tatilMi(Date.parse(s.departureTime) || simdi) ? canli : Math.max(canli, her), sureS = Math.round(taban * (1 + SIKISIK_PAY * Math.min(1, Math.max(0, taban / bos - 1) / TAM_SIKISIK)));
+  return { sureS, gecikmeS: Math.max(0, Math.round(sureS - bos)) };
 }
 
 /** İleri saatte çıkışta havanın süreye payı (yaklaşık kabul: kaynaktan ve gerçek sürüşten doğrulanmadı). Şu anki süreye eklenmez: canlı trafik havayı zaten içerir. */
@@ -25,5 +25,5 @@ export const cikisSaatleri = (simdi, n = 5) => { const ilk = Math.ceil((simdi + 
 /** [{ t, sn }] (ilki şimdi) → en iyi çıkışın sırası ve kazanç dk'sı. En kısadan en çok 3 dk uzun olan ilk saat yeter (boşuna geç çıkılmaz). 5 dk ve %10'dan az kazanç için bekletilmez: şimdi (0). */
 export function enIyiCikis(l) {
   const enAz = Math.min(...l.map((x) => x.sn)), i = l.findIndex((x) => x.sn <= enAz + 180), k = l[0].sn - l[i].sn;
-  return k >= 300 && k >= l[0].sn * 0.1 ? { i, dk: Math.round(k / 60) } : { i: 0, dk: 0 };
+  return k >= 300 && k >= l[0].sn * 0.1 ? { i, dk: Math.round(l[0].sn / 60) - Math.round(l[i].sn / 60) } : { i: 0, dk: 0 };
 }

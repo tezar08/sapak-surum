@@ -1,5 +1,37 @@
 [
  {
+  "surum": "1.2.6",
+  "tarih": "2026-12-28",
+  "baslik": "Trafik artık yolun üstünde",
+  "simge": "harita",
+  "maddeler": [
+   {
+    "metin": "Renkli yol",
+    "satir": "Turuncu yavaş, kırmızı sıkışık",
+    "simge": "harita",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Sade yol şeridi",
+    "satir": "Alttaki çentikler kalktı",
+    "simge": "rota",
+    "ton": "duzeltme"
+   },
+   {
+    "metin": "Bütün İstanbul",
+    "satir": "Silivri, Büyükçekmece, Tuzla, Pendik eklendi",
+    "simge": "ara",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Yan ekranda rota",
+    "satir": "Harita ve yollar yan yana durur",
+    "simge": "telefon",
+    "ton": "duzeltme"
+   }
+  ]
+ },
+ {
   "surum": "1.2.5",
   "tarih": "2026-12-28",
   "baslik": "Yol süresi gerçeğe yakın",
