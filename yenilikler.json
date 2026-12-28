@@ -1,5 +1,37 @@
 [
  {
+  "surum": "1.2.5",
+  "tarih": "2026-12-28",
+  "baslik": "Yol süresi gerçeğe yakın",
+  "simge": "rota",
+  "maddeler": [
+   {
+    "metin": "Trafikli süre",
+    "satir": "Sıkışık saatlerde daha doğru dakika",
+    "simge": "rota",
+    "ton": "duzeltme"
+   },
+   {
+    "metin": "Çıkış saati",
+    "satir": "Hangi saatte yol kısalır, rotada görürsün",
+    "simge": "rota",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Hava da hesapta",
+    "satir": "Yağmur, kar ve buzda süre uzar",
+    "simge": "hava",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Yolda güncel varış",
+    "satir": "Trafik değişince varış saati yenilenir",
+    "simge": "son",
+    "ton": "yeni"
+   }
+  ]
+ },
+ {
   "surum": "1.2.4",
   "tarih": "2026-12-28",
   "baslik": "Yakındaki yere tek dokunuş",

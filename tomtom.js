@@ -1,5 +1,6 @@
 // TomTom yanıt ayrıştırıcısı: app/rota/TomTomSaglayici.kt (RotaCozucu.tomtom) ile AYNI alan eşlemesi (Android'in JS aynası).
 // Ortak core'a taşınmadı: ayrıştırma JSON/ağ katmanıdır, sürüş kararı değil; core'a dokunmak Android işini bölerdi.
+import { sureTahmini } from "./sure.js";
 const sayi = (v) => (Number.isFinite(v) ? Math.trunc(v) : 0);
 const turu = (m) => (m.startsWith("ARRIVE") ? "varis" : m.includes("RIGHT") ? "sag" : m.includes("LEFT") ? "sol" : "duz"); // ARRIVE_LEFT/RIGHT varış
 /** Kart oku: kodun ince ayrımı (tur motor kimliği için değişmez). uturn | kavsak | keskinSag/Sol | hafifSag/Sol | sag | sol | varis | duz */
@@ -21,7 +22,7 @@ const yolNo = (l) => { for (const x of Array.isArray(l) ? l : []) { const m = /^
 export function rotalariCoz(j) {
   const dizi = j?.routes;
   if (!Array.isArray(dizi)) throw new Error("Rota yanıtı anlaşılamadı.");
-  const liste = dizi.map((r, i) => {
+  const liste = dizi.map((r) => {
     const nokta = (r.legs ?? []).flatMap((l) => (l.points ?? []).map((p) => [p.latitude, p.longitude]));
     const bolumler = r.sections ?? [];
     const manevralar = (r.guidance?.instructions ?? []).map((o) => {
@@ -35,11 +36,13 @@ export function rotalariCoz(j) {
     });
     const sinirlar = bolumler.filter((b) => b.sectionType === "SPEED_LIMIT" && Number.isFinite(b.maxSpeedLimitInKmh)).map((b) => ({ bas: b.startPointIndex ?? 0, son: b.endPointIndex ?? -1, kmh: b.maxSpeedLimitInKmh }));
     const trafik = bolumler.filter((b) => b.sectionType === "TRAFFIC").map((b) => ({ bas: b.startPointIndex ?? 0, son: b.endPointIndex ?? -1, sn: sayi(b.delayInSeconds), duzey: sayi(b.magnitudeOfDelay), tur: b.simpleCategory ?? "OTHER" })).filter((b) => b.son > b.bas);
-    const s = r.summary ?? {};
-    return { ad: i === 0 ? "Önerilen" : `Alternatif ${i}`, nokta, mesafeM: sayi(s.lengthInMeters), sureS: sayi(s.travelTimeInSeconds), gecikmeS: sayi(s.trafficDelayInSeconds), manevralar, sinirlar, trafik, ucretli: bolumler.some((b) => /^TOLL/.test(b.sectionType)), feribot: bolumler.some((b) => b.sectionType === "FERRY") };
+    const s = r.summary ?? {}, t = sureTahmini(s), oran = t.sureS / (sayi(s.travelTimeInSeconds) || 1);
+    if (oran !== 1) for (const m of manevralar) if (m.sureS != null) m.sureS = Math.round(m.sureS * oran); // kalan süre eğrisi toplamla aynı ölçekte
+    return { nokta, mesafeM: sayi(s.lengthInMeters), ...t, manevralar, sinirlar, trafik, ucretli: bolumler.some((b) => /^TOLL/.test(b.sectionType)), feribot: bolumler.some((b) => b.sectionType === "FERRY") };
   }).filter((r) => r.nokta.length >= 2 && r.manevralar.length >= 2);
   if (!liste.length) throw new Error("Bu iki nokta arasında rota bulunamadı.");
-  return liste;
+  const en = liste.reduce((a, r) => (r.sureS < a.sureS ? r : a)); if (liste[0].sureS - en.sureS >= 180) liste.unshift(...liste.splice(liste.indexOf(en), 1)); // düzeltilmiş süreyle belirgin hızlı olan öne
+  return liste.map((r, i) => ({ ad: i === 0 ? "Önerilen" : `Alternatif ${i}`, ...r }));
 }
 
 /** Arama yanıtı → {ad, ayrinti, lat, lon}. Sonuç diske yazılmaz (yalnız oturum belleği). */

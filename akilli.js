@@ -30,7 +30,7 @@ export function siradakiler(liste, simdi, konum, n = 3) {
 }
 
 // Sürüşte daha hızlı yol: arada bir aynı hedefe taze rota sorulur; yalnız şimdiki yolun taze süresi de biliniyorsa karşılaştırılır (tahmin kıyaslanmaz).
-export const HIZLI = { araMs: 8 * 60000, enAzKalanM: 8000, donuseM: 600, kazancS: 300, pay: 0.1, enM: 60, payM: 150 };
+export const HIZLI = { araMs: 8 * 60000, enAzKalanM: 3000, donuseM: 600, kazancS: 300, pay: 0.1, enM: 60, payM: 150 };
 const KX = 111320, uzakM = (p, a, b) => { const k = Math.cos((p[0] * Math.PI) / 180), x = (q) => [(q[1] - p[1]) * KX * k, (q[0] - p[0]) * KX], [ax, ay] = x(a), [bx, by] = x(b), dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(ax + t * dx, ay + t * dy); };
 /** a'nın noktalarının ne kadarı (0..1) b çizgisinin enM yakınında; ~200 m'de bir örnek. */
 export function ortusme(a, b, enM = HIZLI.enM) {
@@ -43,9 +43,11 @@ function yakinAra(b, enM) {
 }
 /** a'nın başından, b'den ayrıldığı noktaya kadar metre. */
 function ayrimaKadar(a, b, enM = HIZLI.enM) { const ara = yakinAra(b, enM); let m = 0; for (let k = 1; k < a.length; k++) { if (!ara(a[k])) return m; m += mesafe(a[k - 1], a[k]); } return m; }
+/** Taze rotalar içinde şu an gidilen yol (%90 örtüşme) ya da undefined. */
+export const ayniYol = (taze, kalan) => (kalan.length < 2 ? undefined : (taze ?? []).find((r) => r.nokta?.length > 1 && r.sureS > 0 && ortusme(kalan, r.nokta) >= 0.9 && ortusme(r.nokta, kalan) >= 0.9));
 /** Taze rotalardan önerilecek { rota, dk } ya da null: şimdiki yol listede bulunur (%90 örtüşme), en hızlısı ondan farklıdır ve kazanç hem 5 dk'yı hem %10'u aşar. kalan: şimdiki rotanın önümüzdeki noktaları. */
 export function hizliYol(taze, kalan) {
   const aday = (taze ?? []).filter((r) => r.nokta?.length > 1 && r.sureS > 0); if (aday.length < 2 || kalan.length < 2) return null;
-  const simdiki = aday.find((r) => ortusme(kalan, r.nokta) >= 0.9 && ortusme(r.nokta, kalan) >= 0.9), en = aday.reduce((a, r) => (r.sureS < a.sureS ? r : a)); if (!simdiki || en === simdiki) return null;
+  const simdiki = ayniYol(aday, kalan), en = aday.reduce((a, r) => (r.sureS < a.sureS ? r : a)); if (!simdiki || en === simdiki) return null;
   const k = simdiki.sureS - en.sureS; return k >= HIZLI.kazancS && k >= simdiki.sureS * HIZLI.pay ? { rota: en, dk: Math.round(k / 60), ayrimM: ayrimaKadar(en.nokta, kalan) } : null;
 }

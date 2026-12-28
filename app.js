@@ -11,12 +11,12 @@ import { YolGorunum, yolSil } from "./yolgor.js";
 import { levhaOku, adYaz } from "./levha.js";
 import { ARAC_URL, ISPARK_URL } from "./ayar.js";
 import { anaYol, rotaSeridi, nedenMetni, cizgiVeri, cokCizgiVeri, kullaniciJesti, kumulatif, noktaIndeksi, gecerliSinir, asimMi, uyariZamani, ZAYIF_KONUM_M, metrePiksel0, geceMi, manevraMetni, konumdanHiz, rotaSatirlari, farkMetni, yolMaliyeti, ayarSayi, cikisZamani, departAtYaz } from "./mantik.js";
-import { rotaHavasi, havaMetni } from "./hava.js";
+import { rotaHavasi, havaMetni, HAVA_AD } from "./hava.js"; import { cikisSaatleri, enIyiCikis, havaliSure } from "./sure.js";
 import { rotalariCoz } from "./tomtom.js";
 import { aramaKur } from "./araekran.js";
 import { yedekYaz, yedekYukle } from "./yedek.js";
 import { rotadaKameralar, siradakiKamera, isparkCoz, bosMetni, yakinOtopark, yolBirlestir } from "./yolda.js";
-import { bilinenHedef, gecmisEkle, hizliYol, HIZLI } from "./akilli.js";
+import { bilinenHedef, gecmisEkle, hizliYol, ayniYol, HIZLI } from "./akilli.js";
 import { ayarYukle, ayarKaydet, ayrintiDuzeyi, oku, yaz, sonEkle, favoriYaz, oneAl, simgeOner, YER_SIMGE, istatistikEkle, ayAnahtari, yenilikGoster, gorulenSurum, parkYer, surusKaydi, surusTeklifi } from "./depo.js";
 import { kabaKonum, sapmaKarari, DurusIzleyici, varisSesiGerek, isaretKonumu, KonumBekcisi, kalanSure, aracGetir } from "./surus.js";
 import * as poi from "./poi.js";
@@ -295,7 +295,7 @@ function rotaPaneliYaz() {
   document.querySelectorAll("#mod button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mod === aktifMod)));
   araYaz(); baslaD.hidden = !rota; // rota yokken (hata/yükleniyor) Başla hiç görünmez
   $("modD").innerHTML = MOD_SIMGE[aktifMod] ?? MOD_SIMGE.car;
-  $("vsaat").hidden = !(GERCEK && aktifMod === "car" && rota && !araDurak); if ($("vsaat").hidden) { cikisYaz(""); $("vZaman").hidden = true; $("vNz").setAttribute("aria-expanded", "false"); } // çıkış saati yalnız araçta (trafik tahmini)
+  $("vsaat").hidden = !(GERCEK && aktifMod === "car" && rota && !araDurak); $("cikD").hidden = $("vsaat").hidden; if ($("vsaat").hidden) cikisYaz(""); else if ($("sayfa").classList.contains("acik")) planYukle(); // çıkış saati yalnız araçta (trafik tahmini)
   document.querySelectorAll("#rListe .satir").forEach((b) => {
     const secili = liste[+b.dataset.rota] === rota; b.setAttribute("aria-checked", String(secili)); b.classList.toggle("levha", secili);
     if (!secili) return;
@@ -309,14 +309,37 @@ function rotaSec(r) {
   rota = r; surus = null; varildi = false; sinirKum = null;
   rotaYaz(rota.nokta); altYaz(); altOpaklik(1); balonlariYenile(); rotaPaneliYaz();
   if (GERCEK) havaYukle(r); // örnek rotada hava sorulmaz
-  vNo++; $("vSaat").value = ""; cikisYaz(""); // başka rota: eski çıkış saati geçersiz
+  vNo++; $("vSaat").value = ""; saatBos(); cikisYaz(""); // başka rota: eski çıkış saati geçersiz
 }
 /** Ne zaman çıkmalıyım: kullanıcı saati seçince TEK /route isteği (departAt = varış − mevcut süre; dönen trafikli süreyle düzeltilir). */
 let vNo = 0;
-const cikisYaz = (t) => { $("vSonuc").textContent = t || "Ne zaman çıkmalıyım?"; }; // sonuç, satırın kendi yazısının yerine yazar
-$("vNz").onclick = () => { const ac = $("vZaman").hidden; $("vZaman").hidden = !ac; $("vNz").setAttribute("aria-expanded", String(ac)); };
+const cikisYaz = (t) => { $("vSonuc").textContent = t || "Varış saatini seç"; }; // sonuç, başlığın yerine yazar
+$("cikD").onclick = () => { if (!$("sayfa").classList.contains("acik")) $("rotaPaneli").classList.add("cikis"); yaySayfa.sonraki(); }; // çıkış saati açıkken ulaşım düğmeleri, kısa ekranda rota listesi de yerini plana bırakır
+/** Çıkış saati planı: sayfa açılınca şimdi ve önümüzdeki yarım saatlerde yol kaç dakika sürer, o saatte hava nasıl. Rota listesi başına bir kez sorulur (5 /route), yalnız bellekte. */
+let plan = { liste: null, t: 0 };
+async function planYukle() {
+  if ($("vsaat").hidden || !rota || (plan.liste === liste && Date.now() - plan.t < 600000)) return;
+  const bu = (plan = { liste, t: Date.now() }), bas = rota.nokta[0], bit = rota.nokta.at(-1), hizli = liste.reduce((a, r) => (r.sureS < a.sureS ? r : a)), hava = (t) => rotaHavasi(hizli, t, fetch, Date.now(), param.get("hava") || undefined);
+  const l = [{ t: bu.t, sn: hizli.sureS }, ...cikisSaatleri(bu.t).map((t) => ({ t, sn: null }))]; planYaz(l, true);
+  l[0].hava = await hava(bu.t);
+  for (const x of l.slice(1)) {
+    if (plan !== bu) return;
+    try { const r = rotalariCoz(await aracGet("/route", { ...rotaSorgu(bas, { lat: bit[0], lon: bit[1] }), maxAlternatives: 0, departAt: departAtYaz(x.t) }))[0]; x.hava = await hava(x.t); x.sn = havaliSure(r.sureS, x.hava?.tur); x.ek = Math.round((x.sn - r.sureS) / 60); } catch { x.yok = true; }
+    if (plan === bu) planYaz(l, true);
+  }
+  if (plan !== bu) return; planYaz(l, false); if (l.some((x) => x.yok)) plan.t = 0; // eksik kaldıysa sıradaki açılışta yeniden sorulur
+}
+function planYaz(l, suruyor) {
+  const dolu = l.filter((x) => x.sn), en = enIyiCikis(dolu), iyi = suruyor ? null : dolu[en.i], cok = Math.max(...dolu.map((x) => x.sn));
+  $("cBas").textContent = suruyor ? "Çıkış saatleri karşılaştırılıyor" : dolu.length < 2 ? "Çıkış saatleri alınamadı" : en.i ? `En iyisi ${saatYazi(iyi.t)}, ${en.dk} dk kazanırsın` : "Şimdi çıkabilirsin";
+  $("cPlan").replaceChildren(...l.map((x, i) => {
+    const s = document.createElement("li"), ad = x.hava ? HAVA_AD[x.hava.tur] + (x.ek ? ` +${x.ek} dk` : "") : x === iyi ? "En uygun" : ""; s.className = x === iyi ? "iyi" : "";
+    s.innerHTML = `<span class="cs tab">${i ? saatYazi(x.t) : "Şimdi"}</span><span class="co"><i style="width:${x.sn ? Math.round((x.sn / cok) * 100) : 0}%"></i>${ad ? `<small>${ad}</small>` : ""}</span><b class="cd tab">${x.sn ? sureYazi(x.sn) : x.yok ? "–" : "…"}</b>`; return s;
+  }));
+}
+const saatBos = () => $("vSaatK").classList.toggle("bos", !$("vSaat").value);
 async function cikisHesapla() {
-  const v = $("vSaat").value; if (!v || !rota) return;
+  const v = $("vSaat").value; saatBos(); if (!v || !rota) return;
   const yaz = cikisYaz;
   const [sa, dk] = v.split(":").map(Number), d = new Date(); if ($("vYarin").getAttribute("aria-pressed") === "true") d.setDate(d.getDate() + 1); d.setHours(sa, dk, 0, 0);
   const varis = d.getTime(), simdi = Date.now(), no = ++vNo;
@@ -481,6 +504,7 @@ let kameraVeri = [], kameraYolda = []; fetch("kamera.json").then((r) => r.json()
 function kameraYaz(m) { const k = ayar.kamera ? siradakiKamera(kameraYolda, m) : null; $("kamera").hidden = !k; if (k) $("kamera").lastElementChild.textContent = kmYazi(Math.max(10, Math.round(k.uzakM / 10) * 10)); }
 // --- Sürüş: core SurusIzleyici (Android Ekranlar.kt akışının aynası) ---
 function surusKur() {
+  tazeOran = 1;
   const sonra = rota.manevralar.slice(1);
   surus = new core.harita.core.PwaSurus(new Float64Array(rota.nokta.flat()), new Int32Array(sonra.map((x) => x.mesafeM)), sonra.map((x) => x.tur));
   ses.yeniRota(); sinirKum = null; varisIz.sifirla(); // yeni rota: tekrar süzgeci ve hız sınırı mesafe dizisi eskiyi taşımaz; okunan cümle kesilmez
@@ -495,16 +519,17 @@ function baslangicOzeti() {
 }
 /** Rotadan çıkış (yalnız gerçek mod): anons + aynı hedefe yeni rota; 15 sn'de en çok bir deneme. */
 /** Sürüşte daha hızlı yol: 8 dakikada bir taze rota sorulur, belirgin kazanç varsa öneri levhası çıkar. Kendiliğinden yol değişmez; 25 sn'de kapanır. */
-let hizliMs = 0, hizliZ = null, hizliRota = null, hizliSonM = 0;
+let tazeOran = 1, hizliMs = 0, hizliZ = null, hizliRota = null, hizliSonM = 0;
 const hizliGizle = () => { clearTimeout(hizliZ); hizliRota = null; $("hizliOneri").hidden = true; if (surus) payOlc(); };
 $("hizliKal").onclick = hizliGizle;
 $("hizliGec").onclick = () => { const r = hizliRota; hizliGizle(); if (!r || !surus || varildi) return; yenidenNo++; yenidenBekliyor = false; rota = r; rotaYaz(rota.nokta); surusKur(); };
 async function hizliBak(a, lat, lon, tMs) {
   if (!GERCEK || !hedef || aktifMod !== "car" || a.sapti || yenidenBekliyor || hizliRota || tMs - hizliMs < HIZLI.araMs || !(a.kalanRotaM >= HIZLI.enAzKalanM) || !(a.manevraKalanM >= HIZLI.donuseM)) return;
   const basM = a.ilerlemeM;
-  hizliMs = tMs; const bu = rota, kalan = rota.nokta.slice(noktaIndeksi(kumulatif(rota.nokta, mesafe), a.ilerlemeM));
+  hizliMs = tMs; const bu = rota, tahminS = kalanSure(rota, a.ilerlemeM, toplamM) * tazeOran, kalan = rota.nokta.slice(noktaIndeksi(kumulatif(rota.nokta, mesafe), a.ilerlemeM));
   try {
-    const o = hizliYol(rotalariCoz(await aracGet("/route", { ...rotaSorgu([lat, lon], hedef), maxAlternatives: 2 })), kalan);
+    const taze = rotalariCoz(await aracGet("/route", { ...rotaSorgu([lat, lon], hedef), maxAlternatives: 2 })), ayni = ayniYol(taze, kalan), o = hizliYol(taze, kalan);
+    if (ayni && rota === bu && surus && !varildi && !yenidenBekliyor && tahminS > 0) tazeOran *= ayni.sureS / tahminS; // yoldayken trafik değişti: varış saati taze süreye çekilir
     if (!o || rota !== bu || !surus || varildi || yenidenBekliyor) return;
     hizliSonM = basM + o.ayrimM - HIZLI.payM; if (!((izleme.ani?.ilerlemeM ?? 0) < hizliSonM)) return; // ayrım noktası geçildi ya da çok yakın: öneri geç kaldı
     hizliRota = o.rota; const no = anaYol(o.rota); $("hizliOneri").dataset.yol = no[0] === "O" ? "otoyol" : no ? "devlet" : "sehir";
@@ -624,7 +649,7 @@ function goster(a, gercek = null) {
   sonKonum = isaretKonumu(a.sapti, k.nokta, gercek); kalanM = a.manevraKalanM; sapakM = a.sapti ? NaN : a.ilerlemeM + kalanM; binaSaydam(harita, kalanM < 300); const simdiT = performance.now();
   if (a.sapti && gercek) akis.disari(gercek, sonHiz >= GOLGE_MIN_HIZ ? gpsYon : NaN, sonHiz * hizKat, simdiT); else akis.ornek(a.ilerlemeM, sonHiz * hizKat, simdiT); // sapmışken işaret ve kamera gerçek konumda
   yolGor.iste(a.ilerlemeM); payOlc(); if (!kareNo) kare();
-  const kalanS = kalanSure(rota, a.ilerlemeM, toplamM);
+  const kalanS = kalanSure(rota, a.ilerlemeM, toplamM) * tazeOran;
   $("kSure").textContent = sureYazi(kalanS); $("kKm").textContent = kmYazi(a.kalanRotaM); $("kVaris").textContent = saatYazi(Date.now() + kalanS * 1000);
   // Android Auto: kısa özet; "Bitir" oradan #surusBitir'e gelir
   globalThis.SapakAndroid?.surus(JSON.stringify({ tur: man?.tur ?? "duz", mesafeM: kalan, sokak: man ? manevraMetni(man) : "", sonrakiTur: m[2 + idx]?.tur ?? "", seritler: (man?.seritler ?? []).slice(0, 6).map((x) => ({ yon: seritYonu(x.izlenen || x.yonler?.[0] || ""), on: !!x.izlenen })), kalanM: Math.round(a.kalanRotaM), kalanS: Math.round(kalanS), hedefAd: hedef?.ad ?? "" }));
@@ -894,7 +919,7 @@ const yaySayfa = sayfaKur({ el: $("sayfa"), kademeler: () => kad, liste: sGenis,
     const o = Math.max(0, Math.min(1, (boy - kad[0]) / Math.min(120, kad[1] - kad[0] || 1))); g.style.opacity = o; g.style.visibility = o > 0.02 ? "visible" : "hidden";
     const ko = bol.id === "rotaPaneli" ? 0 : Math.max(0, Math.min(1, 1 - (boy - (kad[1] ?? kad[0])) / 60)); $("konumum").style.opacity = ko; $("konumum").style.visibility = ko > 0.02 ? "visible" : "hidden";
   },
-  degisti(no) { kad = boylar(); const g = sGenis(); if (g) g.style.height = `${kad.at(-1) - kad[0]}px`; $("sayfa").classList.toggle("acik", no > 0); $("sayfa").classList.toggle("tam", no === kad.length - 1); } });
+  degisti(no) { if (!no) $("rotaPaneli").classList.remove("cikis"); kad = boylar(); const g = sGenis(); if (g) g.style.height = `${kad.at(-1) - kad[0]}px`; $("sayfa").classList.toggle("acik", no > 0); $("sayfa").classList.toggle("tam", no === kad.length - 1); $("cikD").setAttribute("aria-expanded", String(no > 0)); if (no > 0 && bol?.id === "rotaPaneli") planYukle(); } });
 $("tutamac").onclick = () => yaySayfa.sonraki();
 const sayfaBoyu = () => (bol ? kad[Math.min(yaySayfa.durum.no, kad.length - 1)] : 0);
 /** İçerik ya da ekran değişince kademeler yeniden ölçülür; sayfa bulunduğu kademede kalır. */

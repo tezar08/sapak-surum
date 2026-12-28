@@ -84,7 +84,7 @@ export function rotaSeridi(r, kum) {
   const boy = kum.at(-1) || 1, yer = (i) => Math.min(1, (kum[Math.min(i, kum.length - 1)] ?? 0) / boy), olay = r.trafik ?? [];
   const yogun = olay.filter((t) => t.duzey >= 2).map((t) => [yer(t.bas), yer(t.son), t.duzey]), donus = (r.manevralar ?? []).filter(DONUS).map((m) => Math.min(1, m.mesafeM / (r.mesafeM || 1)));
   const onem = (t) => (t?.tur === "ROAD_CLOSURE" ? 2 : t?.tur === "ROAD_WORK" && !olay.some((o) => o.sn >= 120) ? 1 : 0), en = olay.reduce((a, t) => (onem(t) - onem(a) || t.sn - (a?.sn ?? -1)) > 0 ? t : a, null), dk = Math.round((en?.sn ?? 0) / 60);
-  if (!en || (!/^ROAD_/.test(en.tur) && dk < 2)) return { yogun, donus, neden: { tur: r.gecikmeS >= 180 ? "yogun" : "acik", dk: Math.round((r.gecikmeS ?? 0) / 60), sokak: "" } };
+  if (!en || (!/^ROAD_/.test(en.tur) && dk < 2)) return { yogun, donus, neden: { tur: r.gecikmeS >= 180 || yogun.length ? "yogun" : "acik", dk: Math.round((r.gecikmeS ?? 0) / 60), sokak: "" } };
   const m0 = kum[Math.min(en.bas, kum.length - 1)] ?? 0, sokak = (r.manevralar ?? []).findLast((m) => m.sokak && m.mesafeM <= m0 + 30)?.sokak ?? "";
   return { yogun, donus, neden: { tur: { ROAD_CLOSURE: "kapali", ROAD_WORK: "calisma" }[en.tur] ?? "yogun", dk, sokak } };
 }

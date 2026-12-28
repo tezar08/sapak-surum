@@ -323,10 +323,12 @@ svg.gl{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke
 /* hava çipi (rota satırı 4. satır) + "Varış saati" seçici */
 .ce.hava{border:1.5px solid var(--turuncu);padding:0 8px 0 6px;min-width:0;max-width:100%;flex-shrink:1}.ce.hava svg{color:var(--uyari-yazi);flex-shrink:0}.ce.hava .ad{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vsaat{display:flex;flex-direction:column;gap:4px}
-.nz{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 4px;font-size:16px;font-weight:600;text-align:left}
-.nz .yz{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nz .ic{flex-shrink:0}.nz .ic:first-child{color:var(--p-vurgu)}.nz .ok{color:var(--p-yazi2);transition:transform 160ms ease}.nz[aria-expanded=true] .ok{transform:rotate(180deg)}
-@media (prefers-reduced-motion:reduce){.nz .ok{transition:none}}
+.zaman label{position:relative;display:block;min-width:0}.zaman label input{width:100%}.zaman label span{display:none}
+@supports (-webkit-touch-callout:none){.zaman label.bos span{display:grid;place-items:center;position:absolute;inset:0;padding-top:3px;font-size:16px;font-weight:600;pointer-events:none}} /* iPhone boş saat alanını boş kutu çizer */
+#rotaPaneli.cikis .mod{display:none}@media (max-height:600px){#rotaPaneli.cikis :is(#rListe,#basla,.rdurum){display:none}}
+.cbas{display:block;padding:8px 6px 4px;font-size:18px;line-height:23px;font-weight:700}
+.cplan{list-style:none;margin:0 0 8px;padding:0}.cplan li{display:grid;grid-template-columns:58px minmax(0,1fr) 78px;align-items:center;gap:10px;min-height:40px;padding:5px 6px 2px;font-size:17px;border-top:1px solid var(--cizgi)}
+.co i{display:block;height:10px;margin-top:-3px;border-radius:2px;background:var(--p-gri-rota)}.cplan .iyi i{background:var(--p-rota)}.cplan .iyi .cs{font-weight:700}.co small{display:block;white-space:nowrap;padding-top:4px;font-size:15px;line-height:18px;color:var(--metin-2)}.cplan .cd{text-align:right;white-space:nowrap}
 .zaman{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:8px}.zaman[hidden]{display:none}
 .zaman button,.zaman input{height:48px;min-width:0;padding:0 8px;border-radius:var(--r-hap);background:var(--p-kati);border:1px solid var(--salter-kenar);font:inherit;font-size:16px;font-weight:600;color:var(--p-yazi);text-align:center;font-variant-numeric:tabular-nums}
 .zaman button[aria-pressed=true]{border:2px solid var(--p-vurgu)}
@@ -372,7 +374,8 @@ section+.kart{border-top:0}
 @media (max-width:374px) and (orientation:portrait){#odakla{width:56px;padding:0;gap:0;justify-content:center;font-size:0}#odakla svg{width:26px;height:26px}}
 @media (max-width:359px){#yenilik .yeni-bas h2,.yeni-bas h3{font-size:21px;line-height:26px}}
 /* ara durak, hedefe yakın otopark, sabit kamera */
-#araD{display:flex;align-items:center;width:100%;min-height:44px;margin:-1px 0 -2px;padding:3px 0 0 56px;font-size:17px;font-weight:600;color:var(--metin-2)}#araD[hidden]{display:none}#araD:not(.dolu) span{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+.rsec{display:flex;align-items:stretch;gap:20px;padding-right:8px}#cikD{display:flex;align-items:center;gap:4px;flex:none;min-height:48px;margin:-1px 0 -2px auto;padding:3px 0 0;font-size:17px;font-weight:700;color:var(--metin)}#cikD[hidden]{display:none}#cikD svg{margin-top:-3px;transition:transform 160ms ease}#cikD[aria-expanded=true] svg{transform:rotate(180deg)}@media (prefers-reduced-motion:reduce){#cikD svg{transition:none}}#cikD span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+#araD{display:flex;align-items:center;flex:1;min-width:0;min-height:48px;margin:-1px 0 -2px;padding:3px 0 0 56px;font-size:17px;font-weight:600;color:var(--metin-2)}#araD[hidden]{display:none}#araD:not(.dolu) span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 #araD.dolu{color:var(--metin)}#araD small{flex:none;white-space:pre;font-size:15px;font-weight:600;color:var(--metin-2)}#araD span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#araD.dolu::after{content:"";flex:none;width:14px;height:14px;margin:-3px 17px 0 auto;background:currentColor;clip-path:polygon(0 12%,12% 0,50% 38%,88% 0,100% 12%,62% 50%,100% 88%,88% 100%,50% 62%,12% 100%,0 88%,38% 50%)}
 #yerPark:not([hidden]){display:flex;width:100%;margin:8px 0 2px;padding:6px 0;text-align:left;border-top:1px solid var(--cizgi)}
 #varisBitir.sade{margin-top:8px;background:none;color:var(--metin-2);box-shadow:none}
