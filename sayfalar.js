@@ -27,6 +27,8 @@ const G = {
   uyari: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 14.9v2.5"/>',
   hava: '<path d="M7.5 14.5a4 4 0 0 1-.4-7.98A5.5 5.5 0 0 1 17.6 8.3a3.1 3.1 0 0 1-.6 6.2Z"/><path d="M8.5 17.5l-1 2.5M12.5 17.5l-1 2.5M16.5 17.5l-1 2.5"/>',
 };
+/** 24'lük kalın çizgili simge (.ic): düğme yazısının yanında. */
+export const ikon = (p, n = 22) => `<svg class="ic" width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 export const YENILIK_SIMGELERI = Object.keys(G);
 export const sekmeSimge = (k) => G[k];
 export const e = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -68,7 +70,7 @@ export function yerlerHtml({ ev, is, son, kayit = [], park = null }, simdi = new
       + (menu === i ? satir({ bas: "Ev yap", g: "ev", buton: 1, da: `data-eylem="ev:${i}"` }) + satir({ bas: "İş yap", g: "is", buton: 1, da: `data-eylem="is:${i}"` }) + satir({ bas: kayit.some((k) => k.lat === y.lat && k.lon === y.lon) ? "Favorilerden çıkar" : "Favorilere ekle", g: "yerler", buton: 1, da: `data-eylem="kayit:${i}"` }) + satir({ bas: "Listeden sil", g: "cop", buton: 1, da: `data-eylem="sil:${i}"` }) : "")).join("")
     : satir({ bas: "Henüz rota yok", alt: "İlk rotandan sonra burada görünür" });
   const dolu = ev || is || kayit.length;
-  return ust("Yerler").replace("</h1>", `</h1>${dolu ? `<button class="tmz ust-d" data-duzen aria-pressed="${duzen}">${duzen ? "Bitti" : "Düzenle"}</button>` : ""}`) + levha + kart(satir({ bas: "Yer ekle", g: "arti", buton: 1, da: "data-fav-ekle" })) + parkBlok + grup("Son gidilenler", sonlar) + not("Yerler yalnız bu telefonda");
+  return ust("Yerler").replace("</h1>", `</h1>${dolu ? `<button class="tmz ust-d" data-duzen aria-pressed="${duzen}">${ikon(duzen ? '<path d="m5 12.500 4.500 4.500L19 7"/>' : '<path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/><path d="M13.500 7l3.500 3.500"/>', 20)}${duzen ? "Bitti" : "Düzenle"}</button>` : ""}`) + levha + kart(satir({ bas: "Yer ekle", g: "arti", buton: 1, da: "data-fav-ekle" })) + parkBlok + grup("Son gidilenler", sonlar) + not("Yerler yalnız bu telefonda");
 }
 
 // ---- Profil ----

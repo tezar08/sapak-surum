@@ -13,6 +13,7 @@ header.ara-ust{flex:none;display:flex;align-items:center;gap:10px;padding:calc(v
 .alan .tem{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;color:var(--p-yazi2)}
 .tmz{min-height:44px;padding:0 16px;font-size:14px;font-weight:700;color:var(--vurgu)}
 .tmz:active{opacity:.6}
+.tmz:has(svg){display:inline-flex;align-items:center;gap:7px}.tmz svg{margin-top:-3px;flex:none}
 .ara .karo{width:40px;height:40px;border-radius:12px}
 .ara .satir.ara-sat{min-height:68px;padding:0 4px 0 16px;gap:4px}
 .kart>.ara-sat+.ara-sat::before{left:72px!important}
@@ -60,7 +61,7 @@ svg.gl.dolu{fill:currentColor;stroke-width:1.2}
 /* geri al hapı: altta durur, liste alt payı (.geri-var) son satırı örtmesini önler (MİMAR 3) */
 .geri-al{position:absolute;left:16px;right:16px;bottom:calc(12px + var(--sab));z-index:3;display:flex;align-items:center;gap:12px;padding:4px 4px 4px 16px;border-radius:var(--r-hap);background:var(--yazi);color:var(--kart);box-shadow:var(--golge-k)}
 .geri-al .m{flex:1;min-width:0;font-size:15px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.geri-al .tmz{flex:none;color:var(--kart);text-decoration:underline;text-underline-offset:3px}
+.geri-al .tmz{flex:none;color:var(--kart);border:1.5px solid currentColor;border-radius:var(--kose);padding:3px 14px 0 11px}
 @media (max-width:360px){#sayfa-ara.klavye-acik .ara-sat{min-height:60px}}
 /* ── kategori haritası: gerçek harita arkada, başlık ve yaprak üstte ── */
 #sayfa-ara.harita{background:none;background-color:transparent;pointer-events:none}

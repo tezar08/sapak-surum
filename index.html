@@ -58,7 +58,7 @@
     </div>
     <div class="giris">
       <div id="arama" role="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.3 15.3 6 6"/></svg><input id="ara" type="search" readonly placeholder="Nereye?" autocomplete="off" enterkeyhint="search" aria-label="Nereye?"></div>
-      <button class="yerd" data-sekme="yerler">Yerler</button>
+      <button class="yerd" data-sekme="yerler"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg>Yerler</button>
     </div>
     <button id="cipOrnek" class="ikincil" hidden>Örnek rota</button>
   </div>
@@ -68,11 +68,11 @@
 <div class="bol" id="rotaPaneli" aria-label="Rota seçimi" hidden>
   <div class="kucuk" id="rKutu">
     <div class="bas-sat"><button class="yuvarlak" id="modD" aria-label="Ulaşım modunu değiştir"></button><h2 id="hedefAd"></h2><button class="yuvarlak" id="geri" aria-label="Kapat"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <div class="rsec"><button id="araD" type="button" hidden></button><button id="cikD" type="button" aria-expanded="false" aria-controls="vsaat" hidden><span>Çıkış saati</span><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+    <div class="rsec"><button id="araD" type="button" hidden></button><button id="cikD" type="button" aria-expanded="false" aria-controls="vsaat" hidden><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.500V12l4 2.500"/></svg><span>Çıkış saati</span><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" data-ok="1"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="rliste" id="rListe" role="radiogroup" aria-label="Rota seçenekleri"></div>
     <div class="rdurum" id="rDurum" role="alert" hidden><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 14.9v2.5"/></svg><div><b id="rDurumB"></b><p id="rDurumA" hidden></p></div></div>
   <button id="rTekrar" class="basla" hidden>Tekrar dene</button>
-  <button id="basla" class="basla"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M20 4 3.5 11l7.2 2.3L13 20.5z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Başla</button>
+  <button id="basla" class="basla"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 4 3.5 11l7.2 2.3L13 20.5z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Başla</button>
   </div>
   <div class="genis">
     <div class="mod" id="mod" role="group" aria-label="Ulaşım modu">
@@ -93,7 +93,7 @@
   <div class="kucuk">
     <div class="bas-sat"><div><h2 id="yerAd"></h2><p id="yerAlt"></p></div><b class="yer-km tab" id="yerKm"></b><button class="yuvarlak" id="yerKapat" aria-label="Kapat"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <button id="yerPark" class="satir" type="button" hidden><span class="p-levha">P</span><span class="metin"><span class="bas"></span><span class="alt"></span></span></button>
-    <div class="eylem"><button class="basla" id="yerRota"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3.5 11l7.2 2.3L13 20.5z"/></svg>Rota</button><button class="yuvarlak" id="yerKaydet" aria-pressed="false" aria-label="Kaydet"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button></div>
+    <div class="eylem"><button class="basla" id="yerRota"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.500" cy="18.500" r="2.500"/><circle cx="18.500" cy="5.500" r="2.500"/><path d="M7.500 16.500c3-1 3-4.500 6-6s2.500-2 3-3"/></svg>Rota</button><button class="yuvarlak" id="yerKaydet" aria-pressed="false" aria-label="Kaydet"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button></div>
   </div>
   <div class="genis">
     <div class="uclu"><button id="yerEv"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Ev yap</button><button id="yerIs"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/></svg>İş yap</button><button id="yerPaylas"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12v8h12v-8"/></svg>Paylaş</button></div>
@@ -118,7 +118,7 @@
 <main id="sayfa-yerler" class="ekran" hidden><div class="kaydir"></div></main>
 <main id="sayfa-profil" class="ekran" hidden><div class="kaydir"></div></main>
 <main id="sayfa-ayarlar" class="ekran" hidden><div class="kaydir"></div></main>
-<div class="geri-al geri-alt" id="geriAlt" role="status" hidden><span class="m"></span><button class="tmz" type="button">Geri al</button></div>
+<div class="geri-al geri-alt" id="geriAlt" role="status" hidden><span class="m"></span><button class="tmz" type="button"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 9l5 5"/><path d="M4.500 9H14a5.500 5.500 0 0 1 0 11H9"/></svg>Geri al</button></div>
 <div id="yerDuz" role="dialog" aria-modal="true" aria-labelledby="yerDuzBas" hidden><form class="pencere" tabindex="-1" autocomplete="off"><h2 id="yerDuzBas">Favori yer</h2><p id="yerDuzAlt" class="tek"></p>
   <input id="yerDuzAd" type="text" maxlength="40" enterkeyhint="done" autocapitalize="words" aria-label="Yerin adı" placeholder="Ad ver"><div class="simgeler" id="yerDuzS" role="radiogroup" aria-label="Simge"></div>
   <button class="dug dug-1" type="submit">Kaydet</button><div class="iki-d"><button class="metin-d" type="button" id="yerDuzOne">Öne al</button><button class="metin-d" type="button" id="yerDuzSil">Sil</button><button class="metin-d" type="button" id="yerDuzKapat">Vazgeç</button></div></form></div>

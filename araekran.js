@@ -34,7 +34,7 @@ export function aramaKur(dep) {
 
   main.innerHTML = `<header class="ara-ust"><button class="sd" data-geri aria-label="Geri">${gl("geri")}</button><div id="alan" class="alan"><span id="alanSimge">${gl("ara")}</span><input id="girdi" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Nereye" placeholder="Nereye?"><button class="tem" data-alan-temizle aria-label="Temizle" hidden>${gl("temizle")}</button></div></header>
     <div class="kaydir" id="araIcerik"></div><section class="yaprak" id="yaprak" aria-label="Sonuç listesi" hidden></section>
-    <div class="geri-al" id="geriAl" role="status" hidden><span class="m"></span><button class="tmz" data-geri-al>Geri al</button></div>`;
+    <div class="geri-al" id="geriAl" role="status" hidden><span class="m"></span><button class="tmz" data-geri-al><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 9l5 5"/><path d="M4.500 9H14a5.500 5.500 0 0 1 0 11H9"/></svg>Geri al</button></div>`;
   const girdi = $("girdi"), icerik = $("araIcerik"), yaprak = $("yaprak");
   if (!SES.sprite) SES.sprite = fetch("simge/kategori.svg").then((r) => r.text()).then((t) => document.body.insertAdjacentHTML("afterbegin", t.replace(/<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">'))).catch(() => {});
 

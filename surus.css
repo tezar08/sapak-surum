@@ -47,4 +47,4 @@
 /* Ayarlar › Büyük yazı: sayfalar ve alt sayfa %15 büyür (alt sayfanın yüksekliği JS'te dış kutudan ölçülür, o büyümez); sürüşte levha ve hız büyür */
 [data-yazi=buyuk] :is(.kaydir,#sayfa .kucuk>*,#sayfa .genis>*,#varis>.va){zoom:1.15}
 [data-yazi=buyuk]{--ad:25px;--ad-s:28px;--levha-h:118px;--hiz-h:50px}[data-yazi=buyuk] #hizDeger{font-size:36px}[data-yazi=buyuk] #hizSinir{font-size:21px}[data-yazi=buyuk] .kalan{font-size:18px;line-height:21px}
-@media (max-width:359px){[data-yazi=buyuk] #anaBol .kucuk>*{zoom:1}[data-yazi=buyuk] #hizDeger{font-size:30px}[data-yazi=buyuk] .kalan{font-size:16px}}
+@media (max-width:359px){[data-yazi=buyuk] #yerKart .bas-sat{flex-wrap:wrap}[data-yazi=buyuk] #yerKart .bas-sat>div{flex:1 0 calc(100% - 64px)}[data-yazi=buyuk] .yer-km{order:3;padding-top:2px}[data-yazi=buyuk] #anaBol .kucuk>*{zoom:1}[data-yazi=buyuk] :is(#rListe .satir,.rsec){zoom:.87}[data-yazi=buyuk] .ust1{flex-wrap:wrap;gap:0 8px}[data-yazi=buyuk] .ust1 .ad{flex:0 0 auto;max-width:100%}[data-yazi=buyuk] #hizDeger{font-size:30px}[data-yazi=buyuk] .kalan{font-size:16px}}

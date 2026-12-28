@@ -69,6 +69,7 @@ export function yenilikGoster(gorulen, mevcut) {
 
 // Sürüş kaydı (iPhone sayfayı sürüşte kapatırsa "Yolculuğa devam et"): yalnız hedef ad+koordinat, mod ve zaman. Rota/konum izi saklanmaz.
 export const SURUS_YENI_MS = 2 * 3600 * 1000;
-export const surusKaydi = (hedef, mod, t) => (hedef && Number.isFinite(hedef.lat) && Number.isFinite(hedef.lon) && hedef.ad ? { ad: String(hedef.ad).slice(0, 120), lat: Number(hedef.lat), lon: Number(hedef.lon), mod: ["car", "bicycle", "pedestrian"].includes(mod) ? mod : "car", t } : null);
+const yerOz = (y) => (y && Number.isFinite(y.lat) && Number.isFinite(y.lon) && y.ad ? { ad: String(y.ad).slice(0, 120), lat: Number(y.lat), lon: Number(y.lon) } : null);
+export const surusKaydi = (hedef, mod, t, durak = null) => (yerOz(hedef) ? { ...yerOz(hedef), mod: ["car", "bicycle", "pedestrian"].includes(mod) ? mod : "car", t, ...(yerOz(durak) && { durak: yerOz(durak) }) } : null);
 /** Geçerli (≤2 saat, bozuk değil) kayıt ya da null; eski/bozuk kayıt yok sayılır. */
-export const surusTeklifi = (k, simdi) => (k && Number.isFinite(k.t) && simdi - k.t >= 0 && simdi - k.t <= SURUS_YENI_MS ? surusKaydi(k, k.mod, k.t) : null);
+export const surusTeklifi = (k, simdi) => (k && Number.isFinite(k.t) && simdi - k.t >= 0 && simdi - k.t <= SURUS_YENI_MS ? surusKaydi(k, k.mod, k.t, k.durak) : null);
