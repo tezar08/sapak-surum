@@ -409,7 +409,7 @@ async function hedefSec(h, modDegisti) {
 
 // --- Tam ekran arama (araekran.js): konum yalnız izin zaten verilmişse sessizce alınır ---
 const konumSessiz = () => (param.get("konum") ? konumAl() : (navigator.permissions?.query({ name: "geolocation" }) ?? Promise.reject()).then((p) => (p.state === "granted" ? konumAl() : null))).catch(() => null);
-const arama = aramaKur({ $, harita, maplibregl, yerler, aracGet, konumAl, konumSessiz, ispark: isparkAl, gecmis: () => oku(ls, "sapak.gecmis", []), puck: puckYaz, yerSec: (y) => yerAc(y), sakla: (k) => yaz(ls, `sapak.${k}`, yerler[k]), ekranYenile: () => { ekranGoster(); sayfaCiz(); } });
+const arama = aramaKur({ $, harita, maplibregl, yerler, aracGet, konumAl, konumSessiz, ispark: isparkAl, gecmis: () => oku(ls, "sapak.gecmis", []), puck: puckYaz, yerSec: (y) => yerAc(y), yolTarifi: (y) => hedefSec(y), sakla: (k) => yaz(ls, `sapak.${k}`, yerler[k]), ekranYenile: () => { ekranGoster(); sayfaCiz(); } });
 
 izleme.dizin = () => arama.dizin; // test: telefondaki yer sayısı
 

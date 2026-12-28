@@ -1,5 +1,25 @@
 [
  {
+  "surum": "1.2.4",
+  "tarih": "2026-12-28",
+  "baslik": "Yakındaki yere tek dokunuş",
+  "simge": "rota",
+  "maddeler": [
+   {
+    "metin": "Yol tarifi düğmesi",
+    "satir": "Yakındaki yerlerde rotayı hemen açar",
+    "simge": "rota",
+    "ton": "yeni"
+   },
+   {
+    "metin": "Araç resimleri",
+    "satir": "Tam görünür, renkler tek sırada",
+    "simge": "arac",
+    "ton": "duzeltme"
+   }
+  ]
+ },
+ {
   "surum": "1.2.3",
   "tarih": "2026-12-28",
   "baslik": "Ayarlar artık gösteriyor",

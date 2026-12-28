@@ -217,7 +217,7 @@ export function aramaKur(dep) {
     if ((h = c("[data-tah]"))) return git(d.tah[Number(h.dataset.tah)]); // ekranda görünen satır: konum sonradan gelince sıra değişebilir
     if (c("[data-genis]")) { d.genis = false; return yaz(d.q.trim()); }
     if ((h = c("[data-snc]"))) return git(d.liste[Number(h.dataset.snc)]);
-    if ((h = c("[data-yol]"))) return git(d.liste[Number(h.dataset.yol)]);
+    if ((h = c("[data-yol]"))) { const y = d.liste[Number(h.dataset.yol)]; if (d.evEkle || d.secince) return git(y); kapat(); return dep.yolTarifi({ ad: y.ad, lat: y.lat, lon: y.lon }); }
     if ((h = c("[data-kr]"))) return sec(Number(h.dataset.kr));
     if ((h = c("[data-sil]"))) { const i = Number(h.dataset.sil), y = yerler.son[i]; yerler.son = yerler.son.filter((_, j) => j !== i); dep.sakla("son"); silGeriAl([y], i, `“${y.ad}” silindi`); return ciz(); }
     if (c("[data-temizle-son]")) { const hepsi = yerler.son; yerler.son = []; dep.sakla("son"); silGeriAl(hepsi, 0, "Son aramalar temizlendi"); return ciz(); }
