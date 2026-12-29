@@ -11,6 +11,20 @@
     try { var n = +sessionStorage.getItem("sapak.acilis") || 0; if (n > 2) return; sessionStorage.setItem("sapak.acilis", n + 1); } catch (h) { return; }
     setTimeout(function () { location.reload(); }, 300 * Math.pow(3, n));
   }, true);
+  // Kod açılışta düşerse (bozuk sürüm, grafik desteği yok) ekran donuk kalmaz: sebep ve çıkış yolu gösterilir. İkinci denemede kod önbelleği de yenilenir; yerler ve ayarlar durur.
+  var acilamadi = function () {
+    if (window.__sapakAcildi || document.getElementById("acilamadi") || !document.body) return;
+    var d = document.createElement("div"); d.id = "acilamadi"; d.setAttribute("role", "alert");
+    d.innerHTML = '<div><b>Sapak açılamadı</b><p>' + (navigator.onLine === false ? "İnternet bağlantını kontrol et." : "Yerlerin ve ayarların duruyor.") + '</p><button type="button">Yeniden dene</button></div>';
+    d.querySelector("button").onclick = function () {
+      this.disabled = true; this.textContent = "Açılıyor"; var n = 0; try { n = +sessionStorage.getItem("sapak.deneme") || 0; sessionStorage.setItem("sapak.deneme", n + 1); } catch (h) { /* depo kapalı */ }
+      if (!n || !navigator.onLine || !window.caches || !navigator.serviceWorker) return location.reload();
+      Promise.all([caches.keys().then(function (l) { return Promise.all(l.filter(function (k) { return k.indexOf("sapak-") === 0; }).map(function (k) { return caches.delete(k); })); }), navigator.serviceWorker.getRegistrations().then(function (l) { return Promise.all(l.map(function (r) { return r.unregister(); })); })]).then(function () { location.reload(); }, function () { location.reload(); });
+    };
+    document.body.append(d);
+  };
+  addEventListener("error", function (e) { if (!window.__sapakAcildi && e.message) setTimeout(acilamadi, 1500); });
+  addEventListener("load", function () { setTimeout(acilamadi, 15000); });
   // Eski kurulum (start_url'de k=2 yok) iPhone'da saydam saat çubuğuyla açılır: web alanı ekrandan saat çubuğu kadar kısadır ve hiçbir öğe alttaki şeride ulaşamaz.
   // Şerit sayfa rengine boyanır, alt güvenli pay iki kez verilmez. Silinip yeniden eklenen kurulumda boşluk hiç oluşmaz.
   if (navigator.standalone && !/[?&]k=2(&|$)/.test(location.search)) {

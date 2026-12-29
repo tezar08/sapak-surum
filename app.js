@@ -17,7 +17,7 @@ import { aramaKur } from "./araekran.js";
 import { yedekYaz, yedekYukle } from "./yedek.js";
 import { rotadaKameralar, siradakiKamera, isparkCoz, bosMetni, yakinOtopark, yolBirlestir } from "./yolda.js";
 import { bilinenHedef, gecmisEkle, hizliYol, ayniYol, HIZLI } from "./akilli.js";
-import { ayarYukle, ayarKaydet, ayrintiDuzeyi, oku, yaz, sonEkle, favoriYaz, oneAl, simgeOner, YER_SIMGE, istatistikEkle, ayAnahtari, yenilikGoster, gorulenSurum, parkYer, surusKaydi, surusTeklifi } from "./depo.js";
+import { ayarYukle, ayarKaydet, ayrintiDuzeyi, oku, yaz, sonEkle, favoriYaz, oneAl, simgeOner, YER_SIMGE, istatistikEkle, ayAnahtari, yenilikGoster, gorulenSurum, parkYer, surusKaydi, surusTeklifi, yerMi } from "./depo.js";
 import { kabaKonum, sapmaKarari, DurusIzleyici, varisSesiGerek, isaretKonumu, KonumBekcisi, kalanSure, aracGetir } from "./surus.js";
 import * as poi from "./poi.js";
 import { sahneUygula, bina3bAc } from "./sahne.js";
@@ -37,7 +37,7 @@ window.__sapak = izleme; // duman testinin okuduğu durum (konum/anahtar içerme
 
 // --- Durum: ayar + yerel veri (tek kaynak localStorage) ---
 const ayar = ayarYukle(ls);
-const yerler = { ev: oku(ls, "sapak.ev", null), is: oku(ls, "sapak.is", null), son: oku(ls, "sapak.son", []), kayit: oku(ls, "sapak.kayit", []), park: oku(ls, "sapak.park", null) };
+const tekYer = (k) => { const y = oku(ls, k, null); return yerMi(y) ? y : null; }, yerler = { ev: tekYer("sapak.ev"), is: tekYer("sapak.is"), son: oku(ls, "sapak.son", []).filter(yerMi), kayit: oku(ls, "sapak.kayit", []).filter(yerMi), park: ((y) => (Number.isFinite(y?.lat) && Number.isFinite(y?.lon) ? y : null))(oku(ls, "sapak.park", null)) };
 let ist = oku(ls, "sapak.ist", { km: 0, surus: 0, ay: {} });
 const profil = oku(ls, "sapak.profil", { ad: "", arac: "" });
 const kaydet = () => ayarKaydet(ls, ayar);
@@ -551,6 +551,7 @@ $("yerKaydet").onclick = () => favoriAc(yer);
 // --- Favori yer penceresi: ad ver, simge seç; düzenlerken öne al ya da sil. ---
 let fav = null; // { y, i, simge }
 const favKaydet = (l) => { yerler.kayit = l; yaz(ls, "sapak.kayit", l); $("yerDuz").hidden = true; fav = null; if (mod === "yer" && yer) yerYazDugme(); ekranGoster(); sayfaCiz(); };
+const favSil = (l) => { const once = yerler.kayit, y = once.find((k) => !l.includes(k)); favKaydet(l); geriAlGoster(`“${y.ad.split(",")[0]}” silindi`, () => favKaydet(once)); };
 function favSimge() { $("yerDuzS").innerHTML = YER_SIMGE.map((s) => `<button type="button" role="radio" data-simge="${s}" aria-checked="${s === fav.simge}" aria-label="${{ yildiz: "Yıldız", kalp: "Kalp", konut: "Bina", okul: "Okul", spor: "Spor", hastane: "Sağlık", market: "Market", kafe: "Kafe", yemek: "Yemek", park: "Park", ibadet: "Cami", durak: "Durak" }[s]}">${yerKaro({ simge: s })}</button>`).join(""); }
 function favoriAc(y) {
   const i = yerler.kayit.findIndex((k) => k.lat === y.lat && k.lon === y.lon), k = yerler.kayit[i]; if (i < 0 && yerler.kayit.length >= 20) return durum("En çok 20 favori olur. Önce birini sil.");
@@ -560,7 +561,7 @@ function favoriAc(y) {
 $("yerDuzAd").onfocus = () => $("yerDuzAd").select(); $("yerDuzAd").oninput = () => { if (fav && !fav.elle) { fav.simge = simgeOner($("yerDuzAd").value) ?? simgeOner(fav.y.ad) ?? "yildiz"; favSimge(); } }; // ad yazılırken simge kendiliğinden uyar; elle seçilince durur
 $("yerDuzS").onclick = (ev) => { const b = ev.target.closest("[data-simge]"); if (b) { fav.simge = b.dataset.simge; fav.elle = true; favSimge(); $("yerDuzS").querySelector("[aria-checked=true]").focus({ preventScroll: true }); } };
 $("yerDuz").firstElementChild.onsubmit = (ev) => { ev.preventDefault(); const k = yerler.kayit[fav.i]; favKaydet(favoriYaz(yerler.kayit, { ad: $("yerDuzAd").value.trim() || fav.y.ad.split(",")[0], adr: k ? k.adr || k.ad : fav.y.ad, lat: fav.y.lat, lon: fav.y.lon, t: k?.t ?? Date.now(), simge: fav.simge }, fav.i)); };
-$("yerDuzOne").onclick = () => favKaydet(oneAl(yerler.kayit, fav.i)); $("yerDuzSil").onclick = () => favKaydet(yerler.kayit.filter((_, j) => j !== fav.i));
+$("yerDuzOne").onclick = () => favKaydet(oneAl(yerler.kayit, fav.i)); $("yerDuzSil").onclick = () => favSil(yerler.kayit.filter((_, j) => j !== fav.i));
 $("yerDuzKapat").onclick = () => { $("yerDuz").hidden = true; fav = null; }; $("yerDuz").onclick = (ev) => { if (ev.target === $("yerDuz")) $("yerDuzKapat").click(); }; $("yerDuz").onkeydown = (ev) => { if (ev.key === "Escape") $("yerDuzKapat").click(); };
 const favoriEkle = () => arama.ac(null, false, favoriAc, "Eklenecek yeri ara");
 const yerAta = (k) => { yerler[k] = { ad: yer.ad, lat: yer.lat, lon: yer.lon }; yaz(ls, `sapak.${k}`, yerler[k]); durum(k === "ev" ? "Ev olarak kaydedildi" : "İş olarak kaydedildi"); };
@@ -1108,14 +1109,14 @@ document.addEventListener("click", async (ev) => {
   if ((h = c("[data-yer-ac]"))) return arama.ac(h.dataset.yerAc, true); // Ev/İş boşken ekle, doluyken değiştir
   if ((h = c("[data-park]"))) {
     const a = h.dataset.park;
-    if (a === "sil") { parkYaz(null); return sayfaCiz(); }
+    if (a === "sil") { const once = yerler.park; parkYaz(null); geriAlGoster("Park yeri silindi", () => { parkYaz(once); sayfaCiz(); }); return sayfaCiz(); }
     if (a === "git" && yerler.park) { modAyarla("pedestrian"); return hedefSec({ ...yerler.park, park: true }); } // yürüme rotası; son gidilenlere yazılmaz
     if (a === "yap") { try { const k = await konumAl(); parkYaz(parkYer(k[0], k[1], Date.now())); } catch (err) { durum(err.message); } return sayfaCiz(); }
   }
   if ((h = c("[data-menu]"))) { const i = Number(h.dataset.menu); yerMenu = yerMenu === i ? -1 : i; return sayfaCiz(); }
   if ((h = c("[data-eylem]"))) {
     const [a, i] = h.dataset.eylem.split(":"), y = yerler.son[Number(i)]; if (!y) return;
-    if (a === "ev" || a === "is") { yerler[a] = { ad: y.ad, lat: y.lat, lon: y.lon }; yaz(ls, `sapak.${a}`, yerler[a]); } else if (a === "kayit") { yerMenu = -1; const f = yerler.kayit.filter((k) => k.lat !== y.lat || k.lon !== y.lon); return f.length < yerler.kayit.length ? favKaydet(f) : favoriAc(y); } else { yerler.son = yerler.son.filter((_, j) => j !== Number(i)); yaz(ls, "sapak.son", yerler.son); }
+    if (a === "ev" || a === "is") { const once = yerler[a], yazik = (v) => { yerler[a] = v; yaz(ls, `sapak.${a}`, v); }; yazik({ ad: y.ad, lat: y.lat, lon: y.lon }); if (once) geriAlGoster(a === "ev" ? "Ev değişti" : "İş değişti", () => { yazik(once); ekranGoster(); sayfaCiz(); }); } else if (a === "kayit") { yerMenu = -1; const f = yerler.kayit.filter((k) => k.lat !== y.lat || k.lon !== y.lon); return f.length < yerler.kayit.length ? favSil(f) : favoriAc(y); } else return listedenSil("son", Number(i));
     yerMenu = -1; return sayfaCiz();
   }
 });
@@ -1194,10 +1195,11 @@ kenarGeri(document.body, () => {
 let silinen = null, silZ = 0;
 function geriAlGoster(mesaj, al) { silinen = al; const g = $("geriAlt"); g.querySelector(".m").textContent = mesaj; g.hidden = false; clearTimeout(silZ); silZ = setTimeout(() => { g.hidden = true; silinen = null; }, 5000); }
 $("geriAlt").querySelector("button").onclick = () => { silinen?.(); silinen = null; $("geriAlt").hidden = true; };
-satirKaydir($("sayfa-yerler"), "[data-kay]", (r) => {
-  const [t, i] = r.dataset.kay.split(":"), l = [...yerler[t]], y = l.splice(Number(i), 1)[0], once = yerler[t], yazik = (v) => { yerler[t] = v; yaz(ls, `sapak.${t}`, v); yerMenu = -1; ekranGoster(); sayfaCiz(); };
+function listedenSil(t, i) {
+  const l = [...yerler[t]], y = l.splice(i, 1)[0], once = yerler[t], yazik = (v) => { yerler[t] = v; yaz(ls, `sapak.${t}`, v); yerMenu = -1; ekranGoster(); sayfaCiz(); };
   yazik(l); geriAlGoster(`“${y.ad.split(",")[0]}” silindi`, () => yazik(once));
-});
+}
+satirKaydir($("sayfa-yerler"), "[data-kay]", (r) => { const [t, i] = r.dataset.kay.split(":"); listedenSil(t, Number(i)); });
 satirKaydir($("sayfa-ara"), ".ara-sat:has([data-sil])", (r) => r.querySelector("[data-sil]").click());
 asagiKapat($("yenilik"), $("yenilik").firstElementChild, () => $("yenilikAlt").click(), () => $("yenilikIc"));
 asagiKapat($("soru"), $("soruForm"), () => $("soruVaz").click());
@@ -1240,3 +1242,4 @@ if ("serviceWorker" in navigator) {
   $("guncelD").onclick = guncelleYukle; $("guncelSonra").onclick = () => { guncelSonra = true; guncelBak(); };
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (onayli && !yenilendi) { yenilendi = true; location.reload(); } });
 }
+window.__sapakAcildi = true; document.getElementById("acilamadi")?.remove(); // tema-erken.js: bu satıra gelinmediyse "Sapak açılamadı" ekranı çıkar

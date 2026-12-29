@@ -3,7 +3,10 @@
 export const SON_SAYI = 10;
 export const VARSAYILAN = { mod: "car", ucretli: false, feribot: false, alt: 2, ses: "ac", sesKisi: "kadin", duzey: 100, tema: "sistem", bina3b: true, hizGoster: true, sinirUyari: false, sinirPay: 0, kamera: true, arac: "sedan", aracRenk: "beyaz", takipS: 10, yon: "surus", buyukYazi: false, ekranAcik: true, trafik: false, yakitL: null, yakitTL: null };
 
-export function oku(ls, k, v) { try { const s = ls.getItem(k); return s == null ? v : JSON.parse(s); } catch { return v; } }
+/** Kayıt yoksa, bozuksa ya da türü varsayılanınkine uymuyorsa (liste yerine sayı gibi) varsayılan döner: bozuk kayıt uygulamayı açılmaz etmez. */
+export function oku(ls, k, v) { try { const s = ls.getItem(k); if (s == null) return v; const d = JSON.parse(s); return v != null && (d == null || typeof d !== typeof v || Array.isArray(d) !== Array.isArray(v)) ? v : d; } catch { return v; } }
+/** Haritada gösterilebilir yer: adı ve sayı olan koordinatı var. */
+export const yerMi = (y) => !!y && typeof y.ad === "string" && Number.isFinite(y.lat) && Number.isFinite(y.lon);
 export function yaz(ls, k, v) { try { ls.setItem(k, JSON.stringify(v)); } catch { /* depolama dolu/kapalı: ayar bu oturumda kalır */ } }
 
 /** Ayarlar: sapak.ayar (JSON) + eski anahtarlardan (sapak.tema/ayrinti) tek seferlik göç. */
