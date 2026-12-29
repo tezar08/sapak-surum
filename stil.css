@@ -70,6 +70,7 @@ svg{display:block}
 .ic{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:butt;stroke-linejoin:miter}
 .tab,.sayi{font-variant-numeric:tabular-nums}
 .nw{white-space:nowrap}
+#harita.kuruluyor canvas{opacity:0}#harita canvas{transition:opacity 180ms ease}
 #harita{position:absolute;inset:0;z-index:0;background:var(--zemin);scroll-padding-top:var(--ust)} /* z-index:0 = kendi yığın bağlamı: konum imleci/iğneler arama ekranının (z3) üstüne çıkamaz */
 .panel{position:absolute;background:var(--p-panel);box-shadow:var(--p-golge);border:var(--p-kenar)}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;text-align:left;transition:transform 120ms cubic-bezier(0.23,1,0.32,1)}
@@ -413,7 +414,7 @@ section+.kart{border-top:0}
 .iki-d{display:flex;justify-content:center;width:100%}.iki-d .metin-d{flex:1;padding-inline:6px;text-align:center}.evis .kat{color:var(--kg)}
 /* araç seçimi */
 .arac-izgara{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 16px 0}.arac-izgara button{display:grid;justify-items:center;gap:2px;padding:6px 8px 5px;border:2px solid var(--cizgi);border-radius:var(--kose);background:var(--alan);color:var(--metin);font-size:17px;font-weight:600}.arac-izgara canvas{width:min(100%,176px);height:auto;aspect-ratio:8/5}
-.arac-izgara [aria-checked=true]{border-color:var(--metin)}.renkler{display:grid;grid-template-columns:repeat(7,minmax(44px,48px));justify-content:space-between;max-width:420px;padding:0 6px 24px}.renkler button{display:grid;place-items:center;width:100%;aspect-ratio:1;padding:0;border-radius:50%;border:2px solid transparent}.renkler i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(128 128 128/.55)}.renkler [aria-checked=true]{border-color:var(--metin)}
+.arac-izgara [aria-checked=true]{border-color:var(--metin)}.renkler{display:grid;grid-template-columns:repeat(7,minmax(44px,48px));justify-content:space-between;max-width:420px;padding:0 6px 24px}@media (min-width:360px){.renkler{padding-inline:16px}}.renkler button{display:grid;place-items:center;width:100%;aspect-ratio:1;padding:0;border-radius:50%;border:2px solid transparent}.renkler i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(128 128 128/.55)}.renkler [aria-checked=true]{border-color:var(--metin)}
 .satir .kat.yerim{--kat-boy:30px;--kat-glif:18px;margin:0 -1px;border-radius:8px}
 /* Yerler: karayolu mesafe levhası (yeşil), sağda uzaklık */
 .ust .ust-d{margin:0 0 0 auto;border:1.5px solid var(--metin-2);border-radius:var(--kose);background:var(--alan);padding:3px 14px 0 11px}.ml{display:block;margin:12px 16px 10px;padding:12px 6px 10px}

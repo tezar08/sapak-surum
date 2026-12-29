@@ -200,11 +200,13 @@ function dogrulukYaz(lat, lon, m) {
 }
 // Sahne (palet, 3B bina, ağaç, ışık) önce, rota katmanları üstüne; tema değişince stil yeniden yüklenir ve ikisi de yeniden eklenir.
 let poiEngel = null, stilSayac = 0;
+const haritaAc = () => $("harita").classList.remove("kuruluyor"); $("harita").classList.add("kuruluyor"); // ilk açılışta hazır stilin kendi yazı ve simgeleri bir an görünüp değişmesin
 harita.on("style.load", async () => {
+  setTimeout(haritaAc, 2500); // simgeler gecikse de harita bekletilmez
   const n = ++stilSayac; sahneUygula(harita, haritaStil === "koyu", ayar.bina3b); poiEngel = null;
   yolKur(harita, haritaStil === "koyu", harita.getStyle().layers.find((l) => l.type === "fill-extrusion")?.id);
   try { await poi.kur(harita, { taslak: "A", glif: await poi.glifOku(), surus: true }); } catch (e) { izleme.poiHata = String(e); } // POI düşse de rota çizilir
-  if (n !== stilSayac) return; // tema/stil bu arada yeniden yüklendi: yenisi kuracak
+  haritaAc(); if (n !== stilSayac) return; // tema/stil bu arada yeniden yüklendi: yenisi kuracak
   katmanlar();
   try { poiEngel = poi.engelKur(harita, { rotaKaynak: "rota" }); if (puckSon) poiEngel.puck(puckSon); } catch (e) { izleme.poiHata = String(e); }
   if (!$("varis").hidden) rotaSoluk(true);
@@ -1029,7 +1031,7 @@ let surusHarita = false; // harita sürüş kipinde mi (yer adsız)
 function ekranGoster() {
   guncelBak();
   const s = !!sayfa && mod === "acilis", ac = mod === "acilis" && !s && !arama.acik, ro = mod === "rotalar", su = mod === "surus";
-  ["yerler", "profil", "ayarlar"].forEach((k) => { $(`sayfa-${k}`).hidden = sayfa !== k || !s; });
+  ["yerler", "profil", "ayarlar"].forEach((k) => { const x = $(`sayfa-${k}`); x.hidden = sayfa !== k || !s; if (x.hidden) x.classList.remove("geriden"); });
   if (mod !== "yer" && yerIsaret) yerBirak();
   const yeni = s || su || arama.acik ? null : ro ? $("rotaPaneli") : mod === "yer" ? $("yerKart") : $("anaBol");
   $("anaBol").hidden = !ac; $("arama").hidden = !ac; $("cipler").hidden = !ac; $("ayarD").hidden = !ac; $("rotaPaneli").hidden = !ro; $("yerKart").hidden = mod !== "yer"; $("surusCubuk").hidden = !su;
@@ -1205,9 +1207,9 @@ yanaGec($("rListe"), (y) => { const r = liste[liste.indexOf(rota) + y]; if (r) r
 { let y0 = null; const c = $("surusCubuk"); c.addEventListener("pointerdown", (e) => { y0 = e.clientY; }); c.addEventListener("pointerup", (e) => { if (y0 != null && y0 - e.clientY > 24) dugmeAc(); y0 = null; }); }
 geriTusu(() => window.__sapakGeri());
 /** Alt sayfaya geçiş: eskisi altta dururken yenisi sağdan gelir. */
-function ileri() { const s = $(`sayfa-${sayfa}`), k = kopya(s); k.classList.add("altta"); s.classList.add("ileri"); setTimeout(() => { k.remove(); s.classList.remove("ileri"); }, 300); }
+function ileri() { const s = $(`sayfa-${sayfa}`), k = kopya(s); k.classList.add("altta"); s.classList.remove("geriden"); s.style.animation = "none"; void s.offsetWidth; s.style.animation = ""; setTimeout(() => k.remove(), 300); } // aynı öğede "gir" hareketi baştan oynar
 /** Geri düğmesi: sayfa sağa kayarak gider; açılan sayfa sağdan gelir (stil.css .ekran). */
-document.addEventListener("click", (ev) => { const b = ev.target.closest("main.ekran .ust .sd,#sayfa-ara header .sd"); if (!b || !ev.isTrusted || document.querySelector(".kopya") || arama.haritada) return; const s = b.closest("main"), k = kopya(s); s.classList.add("geriden"); sur(k, "translate3d(0px,0,0)", `translate3d(${innerWidth}px,0,0)`).then(() => { k.remove(); s.classList.remove("geriden"); }); }, true);
+document.addEventListener("click", (ev) => { const b = ev.target.closest("main.ekran .ust .sd,#sayfa-ara header .sd"); if (!b || !ev.isTrusted || document.querySelector(".kopya") || arama.haritada) return; const s = b.closest("main"), k = kopya(s); s.classList.remove("geriden"); void s.offsetWidth; s.classList.add("geriden"); sur(k, "translate3d(0px,0,0)", `translate3d(${innerWidth}px,0,0)`).then(() => { k.remove(); if (s.classList.contains("ara")) s.classList.remove("geriden"); }); }, true); // öbür sayfalarda sınıf sayfa gizlenince kalkar: açıkken kalkarsa "gir" hareketi yeniden oynar
 // test/kıyas bağlantıları (yalnız bu sayfa): ?sekme=yerler|profil|ayarlar[-alt], ?baslat=1 (sürüşü başlat)
 if (param.get("sekme")) { const [k, alt] = param.get("sekme").split("-"); ayarAlt = alt || null; sekmeAc(k); }
 if (param.has("baslat") && !$("basla").disabled) $("basla").click();
